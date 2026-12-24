@@ -716,16 +716,17 @@
                 <!-- Right: Multi-Film Controls -->
                 <div class="md:col-span-5 flex flex-col justify-between space-y-3">
                     <div class="space-y-3">
-                        <!-- Quick Add Another Film -->
+                        <!-- Quick Add Another Film (Searchable) -->
                         <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3 space-y-2">
                             <div class="text-xs font-bold text-brand-black flex items-center gap-1.5">
-                                <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-brand-orange"></i>
-                                เพิ่มลายลงบน Mock-up
+                                <i data-lucide="search" class="w-3.5 h-3.5 text-brand-orange"></i>
+                                ค้นหาและเพิ่มฟิล์มลงบน Mock-up
                             </div>
-                            <div class="flex gap-1.5">
-                                <select id="mockup-add-design-select" class="flex-1 px-2.5 py-1.5 rounded-xl border border-zinc-300 text-xs font-bold bg-white"></select>
-                                <button type="button" onclick="addFilmToMockup()" class="px-3 py-1.5 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold shrink-0">+ วาง</button>
+                            <div class="relative">
+                                <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="mockup-search-design-input" oninput="renderMockupDesignSearch()" placeholder="พิมพ์รหัสลาย เช่น DTF-001, PAT..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-zinc-300 focus:border-brand-orange outline-none text-xs font-bold bg-white">
                             </div>
+                            <div id="mockup-search-results" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></div>
                         </div>
 
                         <!-- Quick Position Presets -->
@@ -990,6 +991,63 @@
                 <div class="flex gap-2">
                     <button type="button" onclick="closeModal('reset-queue-modal')" class="flex-1 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 font-bold text-sm">ยกเลิก</button>
                     <button type="button" onclick="confirmResetQueue()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow">ยืนยันรีเซ็ต</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. Edit Cart Item Modal -->
+    <div id="edit-cart-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
+            <div class="bg-brand-black text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="pencil" class="w-4 h-4 text-brand-orange"></i>
+                    แก้ไขรายการในตะกร้า
+                </h3>
+                <button type="button" onclick="closeModal('edit-cart-modal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <input type="hidden" id="ec-index">
+                <div>
+                    <div id="ec-product-name" class="font-extrabold text-sm text-brand-black"></div>
+                    <div id="ec-design-info" class="text-xs text-zinc-500 mt-0.5"></div>
+                </div>
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-bold text-zinc-600">รายการฟิล์มในงานนี้ (แก้ไขได้ทีละชิ้น)</label>
+                        <button type="button" onclick="addEditCartDesignRow()" class="text-[11px] font-bold text-brand-orange hover:underline flex items-center gap-1">
+                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> เพิ่มฟิล์ม
+                        </button>
+                    </div>
+                    <div id="ec-designs-list" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+                </div>
+                <div id="ec-blank-fields" class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-600 mb-1">สี</label>
+                        <select id="ec-color" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm font-bold bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-600 mb-1">ไซส์</label>
+                        <select id="ec-size" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm font-bold bg-white"></select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    <div class="flex items-center justify-between bg-zinc-50 p-2.5 rounded-2xl border border-zinc-200">
+                        <span class="text-xs font-bold text-zinc-700">จำนวน</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="adjustEditCartQty(-1)" class="w-8 h-8 rounded-lg bg-white border border-zinc-300 font-black">−</button>
+                            <input type="number" id="ec-qty" min="1" value="1" class="w-10 text-center font-display font-black text-sm bg-transparent focus:outline-none">
+                            <button type="button" onclick="adjustEditCartQty(1)" class="w-8 h-8 rounded-lg bg-brand-black text-white font-black">+</button>
+                        </div>
+                    </div>
+                    <label id="ec-gift-wrap-label" class="flex items-center gap-2 bg-amber-50 p-2.5 rounded-2xl border border-amber-200 cursor-pointer">
+                        <input type="checkbox" id="ec-gift-wrap" class="w-4 h-4 accent-brand-orange rounded">
+                        <div class="text-xs font-bold text-amber-950">ห่อของขวัญ</div>
+                    </label>
+                </div>
+                <div class="flex gap-2 pt-2 border-t border-zinc-100">
+                    <button type="button" onclick="closeModal('edit-cart-modal')" class="flex-1 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 font-bold text-sm">ยกเลิก</button>
+                    <button type="button" onclick="saveEditCartItem()" class="flex-1 py-2.5 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-sm shadow">บันทึกการแก้ไข</button>
                 </div>
             </div>
         </div>
@@ -1293,8 +1351,9 @@
         window.openPreviewModal = () => {
             const des = getSelectedDesign();
             if (!des) return showToast('กรุณาเลือกลายฟิล์มก่อน');
-            const sel = document.getElementById('mockup-add-design-select');
-            sel.innerHTML = designs.map(d => `<option value="${d.id}" ${d.id === des.id ? 'selected' : ''}>${d.code} (${d.width}×${d.height} ซม. • ฿${d.price})</option>`).join('');
+            const searchEl = document.getElementById('mockup-search-design-input');
+            if (searchEl) searchEl.value = '';
+            renderMockupDesignSearch();
             if (mockupFilms.length === 0) {
                 mockupSide = 'front';
                 const fid = 'mf-' + Date.now();
@@ -1304,6 +1363,35 @@
             setMockupSide(mockupSide);
             document.getElementById('preview-modal').classList.remove('hidden');
             lucide.createIcons();
+        };
+
+        window.renderMockupDesignSearch = () => {
+            const q = (document.getElementById('mockup-search-design-input')?.value || '').trim().toLowerCase();
+            const container = document.getElementById('mockup-search-results');
+            if (!container) return;
+            const matches = designs.filter(d =>
+                !q ||
+                (d.code || '').toLowerCase().includes(q) ||
+                (d.cat || '').toLowerCase().includes(q)
+            );
+            if (matches.length === 0) {
+                container.innerHTML = `<div class="text-[11px] text-zinc-400 text-center py-2">ไม่พบลายฟิล์มที่ค้นหา</div>`;
+                return;
+            }
+            container.innerHTML = matches.map(d => `
+                <div class="flex items-center justify-between gap-2 p-1.5 rounded-xl bg-white border border-zinc-200 hover:border-brand-orange transition">
+                    <div class="flex items-center gap-2 min-w-0">
+                        ${d.img
+                            ? `<img src="${d.img}" class="w-8 h-8 object-contain rounded-lg bg-zinc-50 shrink-0">`
+                            : `<div class="w-8 h-8 rounded-lg flex items-center justify-center text-white font-display font-black text-[9px] shrink-0" style="background:${d.color || '#F97316'}">${(d.code || '').slice(0, 3)}</div>`}
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-brand-black truncate">${d.code}</div>
+                            <div class="text-[10px] text-zinc-500">${d.width}×${d.height} ซม. • ฿${d.price}</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="addFilmToMockup('${d.id}')" class="px-2.5 py-1 rounded-lg bg-brand-orange hover:bg-brand-orangeHover text-white text-[11px] font-bold shrink-0">+ วาง</button>
+                </div>
+            `).join('');
         };
 
         window.setMockupSide = (side) => {
@@ -1317,8 +1405,7 @@
             renderMockupStage();
         };
 
-        window.addFilmToMockup = () => {
-            const did = document.getElementById('mockup-add-design-select').value;
+        window.addFilmToMockup = (did) => {
             if (!did) return;
             const fid = 'mf-' + Date.now() + Math.random().toString(36).slice(2, 5);
             const offset = (mockupFilms.filter(f => f.side === mockupSide).length % 4) * 6;
@@ -1437,13 +1524,24 @@
             if (mockupFilms.length === 0) return addTempToCart();
             const prod = getSelectedProduct();
             const isFilm = temp.productId === 'film_only';
-            const totalDesignPrice = mockupFilms.reduce((s, f) => s + Number((designs.find(d => d.id === f.designId)?.price) || 0), 0);
-            const codeSummary = mockupFilms.map(f => `${designs.find(d => d.id === f.designId)?.code || '?'}(${f.side === 'front' ? 'หน้า' : 'หลัง'})`).join(' + ');
+            const filmEntries = mockupFilms.map(f => {
+                const d = designs.find(x => x.id === f.designId);
+                return {
+                    designId: f.designId,
+                    designCode: d?.code || '?',
+                    side: f.side || 'front',
+                    price: Number(d?.price || 0)
+                };
+            });
+            const totalDesignPrice = filmEntries.reduce((s, fe) => s + fe.price, 0);
+            const codeSummary = filmEntries.map(fe => `${fe.designCode}(${fe.side === 'front' ? 'หน้า' : 'หลัง'})`).join(' + ');
             cart.push({
                 id: 'ci-' + Date.now() + Math.random().toString(36).slice(2, 5),
                 productId: prod.id, productName: prod.name, isFilmOnly: isFilm,
                 color: isFilm ? '-' : temp.color, size: isFilm ? 'ตามขนาดฟิล์ม' : temp.size,
-                designCode: codeSummary, qty: temp.qty,
+                designCode: codeSummary,
+                designsList: filmEntries,
+                qty: temp.qty,
                 price: (isFilm ? 0 : Number(prod.price || 0)) + totalDesignPrice,
                 giftWrap: !isFilm && temp.giftWrap, giftWrapFee: Number(settings.giftWrapFee || 0)
             });
@@ -1608,7 +1706,9 @@
                 id: 'ci-' + Date.now() + Math.random().toString(36).slice(2, 5),
                 productId: prod.id, productName: prod.name, isFilmOnly: isFilm,
                 color: isFilm ? '-' : temp.color, size: isFilm ? 'ตามขนาดฟิล์ม' : temp.size,
-                designCode: des.code, qty: temp.qty,
+                designCode: des.code,
+                designsList: [{ designId: des.id, designCode: des.code, side: 'front', price: Number(des.price || 0) }],
+                qty: temp.qty,
                 price: (isFilm ? 0 : Number(prod.price || 0)) + Number(des.price || 0),
                 giftWrap: !isFilm && temp.giftWrap, giftWrapFee: Number(settings.giftWrapFee || 0)
             });
@@ -1617,6 +1717,145 @@
         };
         window.adjustCartQty = (idx, delta) => { cart[idx].qty += delta; if (cart[idx].qty <= 0) cart.splice(idx, 1); renderCart(); };
         window.removeCartItem = (idx) => { cart.splice(idx, 1); renderCart(); };
+
+        let editCartDesigns = [];
+
+        function parseCartItemDesigns(it) {
+            if (Array.isArray(it.designsList) && it.designsList.length > 0) {
+                return it.designsList.map(fe => ({ ...fe }));
+            }
+            const parts = String(it.designCode || '').split('+').map(s => s.trim()).filter(Boolean);
+            return parts.map(p => {
+                const isBack = p.includes('(หลัง)');
+                const cleanCode = p.replace(/\(หน้า\)|\(หลัง\)/g, '').trim();
+                const d = designs.find(x => x.code === cleanCode);
+                return {
+                    designId: d ? d.id : '__KEEP__',
+                    designCode: cleanCode,
+                    side: isBack ? 'back' : 'front',
+                    price: d ? Number(d.price || 0) : 0
+                };
+            });
+        }
+
+        function renderEditCartDesigns() {
+            const container = document.getElementById('ec-designs-list');
+            if (!container) return;
+            if (editCartDesigns.length === 0) {
+                container.innerHTML = `<div class="text-xs text-zinc-400 text-center py-3 bg-zinc-50 rounded-xl border border-dashed border-zinc-300">ต้องมีลายฟิล์มอย่างน้อย 1 ชิ้น</div>`;
+                return;
+            }
+            container.innerHTML = editCartDesigns.map((fe, i) => `
+                <div class="flex items-center gap-1.5 bg-zinc-50 p-2 rounded-xl border border-zinc-200">
+                    <span class="w-5 h-5 rounded-md bg-brand-black text-white text-[10px] font-black flex items-center justify-center shrink-0">${i + 1}</span>
+                    <select onchange="updateEditCartDesignRow(${i}, 'designId', this.value)" class="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-zinc-300 text-xs font-bold bg-white">
+                        ${fe.designId === '__KEEP__' ? `<option value="__KEEP__" selected>คงลายเดิม: ${fe.designCode}</option>` : ''}
+                        ${designs.map(d => `<option value="${d.id}" ${d.id === fe.designId ? 'selected' : ''}>${d.code} (${d.width}×${d.height} • ฿${d.price})</option>`).join('')}
+                    </select>
+                    <select onchange="updateEditCartDesignRow(${i}, 'side', this.value)" class="w-16 px-1.5 py-1.5 rounded-lg border border-zinc-300 text-[11px] font-bold bg-white shrink-0">
+                        <option value="front" ${fe.side !== 'back' ? 'selected' : ''}>หน้า</option>
+                        <option value="back" ${fe.side === 'back' ? 'selected' : ''}>หลัง</option>
+                    </select>
+                    <button type="button" onclick="removeEditCartDesignRow(${i})" class="p-1.5 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition shrink-0" title="ลบลายนี้">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        window.updateEditCartDesignRow = (i, field, val) => {
+            if (!editCartDesigns[i]) return;
+            if (field === 'designId') {
+                editCartDesigns[i].designId = val;
+                if (val !== '__KEEP__') {
+                    const d = designs.find(x => x.id === val);
+                    if (d) {
+                        editCartDesigns[i].designCode = d.code;
+                        editCartDesigns[i].price = Number(d.price || 0);
+                    }
+                }
+            } else if (field === 'side') {
+                editCartDesigns[i].side = val;
+            }
+        };
+
+        window.addEditCartDesignRow = () => {
+            const first = designs[0];
+            if (!first) return showToast('ไม่พบลายฟิล์มในระบบ');
+            editCartDesigns.push({ designId: first.id, designCode: first.code, side: 'front', price: Number(first.price || 0) });
+            renderEditCartDesigns();
+        };
+
+        window.removeEditCartDesignRow = (i) => {
+            if (editCartDesigns.length <= 1) return showToast('ต้องมีฟิล์มอย่างน้อย 1 ชิ้นในงานนี้');
+            editCartDesigns.splice(i, 1);
+            renderEditCartDesigns();
+        };
+
+        window.openEditCartModal = (idx) => {
+            const it = cart[idx];
+            if (!it) return;
+            document.getElementById('ec-index').value = idx;
+            document.getElementById('ec-product-name').textContent = it.productName;
+            document.getElementById('ec-design-info').textContent = `ลายเดิม: ${it.designCode}`;
+            document.getElementById('ec-qty').value = it.qty;
+
+            editCartDesigns = parseCartItemDesigns(it);
+            renderEditCartDesigns();
+
+            const blankFields = document.getElementById('ec-blank-fields');
+            const giftLabel = document.getElementById('ec-gift-wrap-label');
+            if (it.isFilmOnly) {
+                blankFields.classList.add('hidden');
+                giftLabel.classList.add('hidden');
+            } else {
+                blankFields.classList.remove('hidden');
+                giftLabel.classList.remove('hidden');
+                const prod = products.find(p => p.id === it.productId);
+                const colors = prod?.colors?.length ? prod.colors : [it.color];
+                const sizes = prod?.sizes?.length ? prod.sizes : [it.size];
+                document.getElementById('ec-color').innerHTML = colors.map(c => `<option value="${c}" ${c === it.color ? 'selected' : ''}>${c}</option>`).join('');
+                document.getElementById('ec-size').innerHTML = sizes.map(s => `<option value="${s}" ${s === it.size ? 'selected' : ''}>${s}</option>`).join('');
+                document.getElementById('ec-gift-wrap').checked = !!it.giftWrap;
+            }
+            document.getElementById('edit-cart-modal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.adjustEditCartQty = (delta) => {
+            const input = document.getElementById('ec-qty');
+            input.value = Math.max(1, Number(input.value || 1) + delta);
+        };
+
+        window.saveEditCartItem = () => {
+            const idx = Number(document.getElementById('ec-index').value);
+            const it = cart[idx];
+            if (!it) return;
+            it.qty = Math.max(1, Number(document.getElementById('ec-qty').value || 1));
+
+            if (editCartDesigns.length > 0) {
+                it.designsList = editCartDesigns.map(fe => ({ ...fe }));
+                const hasMultiple = editCartDesigns.length > 1 || editCartDesigns.some(fe => fe.side === 'back');
+                it.designCode = hasMultiple
+                    ? editCartDesigns.map(fe => `${fe.designCode}(${fe.side === 'front' ? 'หน้า' : 'หลัง'})`).join(' + ')
+                    : editCartDesigns[0].designCode;
+                const prod = products.find(p => p.id === it.productId);
+                const basePrice = it.isFilmOnly ? 0 : Number(prod?.price || 0);
+                const totalDesignPrice = editCartDesigns.reduce((s, fe) => s + Number(fe.price || 0), 0);
+                it.price = basePrice + totalDesignPrice;
+            }
+
+            if (!it.isFilmOnly) {
+                it.color = document.getElementById('ec-color').value;
+                it.size = document.getElementById('ec-size').value;
+                it.giftWrap = document.getElementById('ec-gift-wrap').checked;
+                it.giftWrapFee = Number(settings.giftWrapFee || 0);
+            }
+            closeModal('edit-cart-modal');
+            renderCart();
+            showToast('แก้ไขรายการในตะกร้าเรียบร้อย');
+        };
 
         function getCartTotals() {
             const hasBlank = cart.some(it => !it.isFilmOnly);
@@ -1642,7 +1881,10 @@
                                 <div class="text-[11px] text-zinc-500">${it.isFilmOnly ? 'เฉพาะแผ่นฟิล์ม' : `สี${it.color} / ${it.size}`} • ลาย <strong>${it.designCode}</strong></div>
                                 ${it.giftWrap ? `<div class="text-[11px] text-amber-700 font-bold">🎁 ห่อของขวัญ (+฿${it.giftWrapFee}/ชิ้น)</div>` : ''}
                             </div>
-                            <button type="button" onclick="removeCartItem(${i})" class="text-zinc-400 hover:text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="openEditCartModal(${i})" class="p-1 rounded-lg text-zinc-500 hover:text-brand-orange hover:bg-orange-50 transition" title="แก้ไขรายการ"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                <button type="button" onclick="removeCartItem(${i})" class="p-1 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition" title="ลบรายการ"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </div>
                         </div>
                         <div class="flex items-center justify-between pt-1">
                             <div class="flex items-center gap-1.5">
@@ -2449,14 +2691,3 @@
     </script>
 </body>
 </html>
-{
-  "version": 2,
-  "name": "dtf-lab",
-  "cleanUrls": true,
-  "routes": [
-    {
-      "src": "/(.*)",
-      "dest": "/index.html"
-    }
-  ]
-}
