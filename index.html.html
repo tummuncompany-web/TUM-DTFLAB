@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DTF LAB — ระบบสั่งสินค้า จัดการคิว และตรวจสลิป</title>
+    <title>TUM-LAB — ระบบสั่งสินค้า จัดการคิว และตรวจสลิป</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Prompt & Inter -->
@@ -56,18 +56,63 @@
             100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
         }
         .ready-glow { animation: pulse-ring 1.8s infinite; }
+        @keyframes fadeOutScreen {
+            from { opacity: 1; visibility: visible; }
+            to { opacity: 0; visibility: hidden; }
+        }
+        #tum-loading-screen.hide-loader {
+            animation: fadeOutScreen 0.55s ease forwards;
+            pointer-events: none;
+        }
+        @keyframes loadBar {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        .loader-bar-anim { animation: loadBar 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .mockup-item {
+            touch-action: none;
+            user-select: none;
+            cursor: grab;
+        }
+        .mockup-item:active { cursor: grabbing; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
+
+    <!-- ==================== TUM-LAB LOADING SCREEN ==================== -->
+    <div id="tum-loading-screen" class="fixed inset-0 z-[120] bg-brand-black text-white flex flex-col items-center justify-center p-6 industrial-grid">
+        <div class="flex flex-col items-center space-y-5">
+            <!-- TUM Logo SVG -->
+            <div class="w-20 h-20 rounded-3xl bg-brand-orange flex items-center justify-center shadow-2xl shadow-orange-500/30 border-2 border-orange-400">
+                <svg viewBox="0 0 64 64" class="w-12 h-12" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M10 14H54V23H37V52H27V23H10V14Z" fill="white"/>
+                    <path d="M44 36L54 46L44 56" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="51" cy="30" r="4" fill="#111111"/>
+                </svg>
+            </div>
+            <div class="text-center">
+                <h1 class="font-display font-black text-3xl sm:text-4xl tracking-tight">TUM<span class="text-brand-orange">-LAB</span></h1>
+                <p class="text-xs sm:text-sm text-zinc-400 mt-1">Custom DTF Print & Smart Queue System</p>
+            </div>
+            <div class="w-52 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                <div class="h-full bg-brand-orange rounded-full loader-bar-anim"></div>
+            </div>
+        </div>
+    </div>
 
     <!-- ==================== HEADER ==================== -->
     <header class="sticky top-0 z-40 bg-brand-black text-white border-b border-zinc-800 shadow-md">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
             <!-- Logo -->
             <div class="flex items-center gap-2.5 shrink-0 cursor-pointer" onclick="handleLogoClick()">
-                <div class="w-9 h-9 rounded-xl bg-brand-orange flex items-center justify-center font-display font-black text-lg text-white shadow">D</div>
+                <div class="w-9 h-9 rounded-xl bg-brand-orange flex items-center justify-center shadow border border-orange-400">
+                    <svg viewBox="0 0 64 64" class="w-6 h-6" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M10 14H54V23H37V52H27V23H10V14Z" fill="white"/>
+                        <circle cx="51" cy="30" r="4.5" fill="#111111"/>
+                    </svg>
+                </div>
                 <div class="leading-tight">
-                    <div class="font-display font-black text-base sm:text-lg tracking-tight">DTF <span class="text-brand-orange">LAB</span></div>
+                    <div class="font-display font-black text-base sm:text-lg tracking-tight">TUM<span class="text-brand-orange">-LAB</span></div>
                     <div class="text-[10px] text-zinc-400 hidden sm:block">Custom Print & Queue System</div>
                 </div>
             </div>
@@ -119,7 +164,7 @@
                         <div>
                             <div class="inline-flex items-center gap-1.5 bg-brand-orange/20 text-brand-orange border border-brand-orange/40 px-2.5 py-0.5 rounded-full text-xs font-bold mb-2">
                                 <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                                สั่งง่ายภายในร้าน
+                                TUM-LAB สั่งง่ายภายในร้าน
                             </div>
                             <h1 class="text-xl sm:text-2xl font-extrabold">ออกแบบและเลือกสินค้าที่ชอบ</h1>
                             <p class="text-xs sm:text-sm text-zinc-400 mt-1">ซื้อเสื้อ/กระเป๋าของร้าน <strong class="text-emerald-400">รีดลายให้ฟรี!</strong> หรือซื้อเฉพาะแผ่นฟิล์มแยกได้</p>
@@ -360,23 +405,29 @@
         <!-- ========================================================= -->
         <section id="section-cashier" class="hidden space-y-5">
             <!-- Sub-Tabs -->
-            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                <button id="cashier-tab-orders" onclick="switchCashierTab('orders')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-brand-orange text-white shadow flex items-center gap-1.5">
-                    <i data-lucide="list-ordered" class="w-4 h-4"></i>
-                    จัดการคิว & ชำระเงิน
-                </button>
-                <button id="cashier-tab-slips" onclick="switchCashierTab('slips')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-zinc-700 border border-zinc-300 flex items-center gap-1.5">
-                    <i data-lucide="receipt" class="w-4 h-4"></i>
-                    ตรวจสลิปย้อนหลัง
-                    <span id="slip-alert-badge" class="hidden ml-0.5 bg-red-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">0</span>
-                </button>
-                <button id="cashier-tab-reports" onclick="switchCashierTab('reports')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-zinc-700 border border-zinc-300 flex items-center gap-1.5">
-                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-                    รายงาน & สถิติขายดี
-                </button>
-                <button id="cashier-tab-inventory" onclick="switchCashierTab('inventory')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-zinc-700 border border-zinc-300 flex items-center gap-1.5">
-                    <i data-lucide="boxes" class="w-4 h-4"></i>
-                    จัดการคลัง / รูปภาพ
+            <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pb-1">
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="cashier-tab-orders" onclick="switchCashierTab('orders')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-brand-orange text-white shadow flex items-center gap-1.5">
+                        <i data-lucide="list-ordered" class="w-4 h-4"></i>
+                        จัดการคิว & ชำระเงิน
+                    </button>
+                    <button id="cashier-tab-slips" onclick="switchCashierTab('slips')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-zinc-700 border border-zinc-300 flex items-center gap-1.5">
+                        <i data-lucide="receipt" class="w-4 h-4"></i>
+                        ตรวจสลิปย้อนหลัง
+                        <span id="slip-alert-badge" class="hidden ml-0.5 bg-red-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                    <button id="cashier-tab-reports" onclick="switchCashierTab('reports')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-zinc-700 border border-zinc-300 flex items-center gap-1.5">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        รายงาน & สถิติขายดี
+                    </button>
+                    <button id="cashier-tab-inventory" onclick="switchCashierTab('inventory')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-zinc-700 border border-zinc-300 flex items-center gap-1.5">
+                        <i data-lucide="boxes" class="w-4 h-4"></i>
+                        จัดการคลัง / รูปภาพ
+                    </button>
+                </div>
+                <button type="button" onclick="logoutCashier()" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-red-600 text-white text-xs font-bold flex items-center gap-1.5 transition shrink-0">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span>ออกจากระบบ</span>
                 </button>
             </div>
 
@@ -589,9 +640,9 @@
                 <div class="bg-white rounded-3xl p-5 border border-zinc-200 shadow-sm">
                     <h3 class="font-bold text-base mb-3 flex items-center gap-2">
                         <i data-lucide="settings" class="w-4 h-4 text-brand-orange"></i>
-                        ตั้งค่าร้านค้า (ค่าห่อของขวัญ & PromptPay)
+                        ตั้งค่าร้านค้า TUM-LAB (ค่าห่อของขวัญ, PromptPay & รหัสแคชเชียร์)
                     </h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
                         <div>
                             <label class="block text-xs font-bold text-zinc-600 mb-1">ค่าห่อของขวัญต่อชิ้น (บาท)</label>
                             <input type="number" id="setting-gift-fee" min="0" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm font-bold">
@@ -600,53 +651,134 @@
                             <label class="block text-xs font-bold text-zinc-600 mb-1">เบอร์ PromptPay / เลขผู้เสียภาษี</label>
                             <input type="text" id="setting-promptpay" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm font-bold">
                         </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-600 mb-1">รหัสผ่านแคชเชียร์ (PIN)</label>
+                            <input type="text" id="setting-cashier-pin" placeholder="1234" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm font-bold">
+                        </div>
                         <button type="button" onclick="saveStoreSettings()" class="px-4 py-2.5 rounded-xl bg-brand-black text-white font-bold text-sm hover:bg-zinc-800 transition">บันทึกการตั้งค่า</button>
                     </div>
                 </div>
 
+                <!-- Blank Products Stock -->
                 <div class="space-y-3">
                     <h3 class="font-bold text-base flex items-center gap-2">
                         <i data-lucide="shirt" class="w-4 h-4 text-brand-orange"></i>
-                        สต็อกสินค้าเปล่า (ราคา, รูปสินค้าจริง, สี, ไซส์)
+                        จัดการสินค้าเปล่า (ราคา, รูปภาพ, สี & ไซส์)
                     </h3>
-                    <div id="blank-stock-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+                    <div id="blank-stock-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </div>
 
+                <!-- Design Films Inventory -->
                 <div class="space-y-3">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-2">
                         <h3 class="font-bold text-base flex items-center gap-2">
                             <i data-lucide="layers" class="w-4 h-4 text-brand-orange"></i>
-                            คลังฟิล์ม / ลายสกรีน (DTF / PAT / VEL)
+                            จัดการลายฟิล์ม (DTF / PAT / VEL)
                         </h3>
-                        <button type="button" onclick="openDesignModal()" class="px-4 py-2 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow">
+                        <button type="button" onclick="openDesignModal(null)" class="px-3.5 py-2 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-xs flex items-center gap-1.5 shadow">
                             <i data-lucide="plus" class="w-4 h-4"></i> เพิ่มลายใหม่
                         </button>
                     </div>
-                    <div id="inventory-designs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+                    <div id="inventory-designs-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
                 </div>
             </div>
         </section>
     </main>
 
-    <!-- ==================== MODALS ==================== -->
-
-    <!-- 1. Product Real-Scale Preview Modal -->
-    <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
+    <!-- 1. Interactive Multi-Film Mock-up Modal -->
+    <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl my-auto">
             <div class="bg-brand-black text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-bold text-sm flex items-center gap-2">
-                    <i data-lucide="eye" class="w-4 h-4 text-brand-orange"></i>
-                    ตัวอย่างสัดส่วนฟิล์มขนาดจริง
+                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                    <i data-lucide="move" class="w-4 h-4 text-brand-orange"></i>
+                    จำลอง Mock-up ฟิล์มบนเสื้อ (ลากย้าย & วางได้หลายลาย)
                 </h3>
                 <button type="button" onclick="closeModal('preview-modal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <div class="p-5 space-y-4">
-                <div id="preview-stage" class="relative w-full aspect-square bg-zinc-100 rounded-2xl border border-zinc-200 overflow-hidden flex items-center justify-center"></div>
-                <div id="preview-details" class="text-xs text-zinc-700 space-y-1 bg-zinc-50 p-3 rounded-xl border border-zinc-200"></div>
-                <div class="flex gap-2">
-                    <button type="button" onclick="closeModal('preview-modal')" class="flex-1 py-2.5 rounded-xl bg-zinc-100 font-bold text-sm">ปิด</button>
-                    <button type="button" onclick="addTempToCart(); closeModal('preview-modal');" class="flex-1 py-2.5 rounded-xl bg-brand-orange text-white font-bold text-sm">เพิ่มลงตะกร้า</button>
+            <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4">
+                <!-- Left: Interactive Canvas -->
+                <div class="md:col-span-7 space-y-3">
+                    <!-- Front / Back Toggle -->
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex bg-zinc-100 p-1 rounded-xl">
+                            <button type="button" id="mockup-side-front" onclick="setMockupSide('front')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-black text-white">ด้านหน้าเสื้อ</button>
+                            <button type="button" id="mockup-side-back" onclick="setMockupSide('back')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600">ด้านหลังเสื้อ</button>
+                        </div>
+                        <span id="mockup-side-badge" class="text-[11px] font-bold text-zinc-500">ลากลายเพื่อย้ายตำแหน่งได้</span>
+                    </div>
+
+                    <div id="preview-stage" class="relative w-full aspect-[4/5] bg-zinc-100 rounded-2xl border-2 border-zinc-200 overflow-hidden flex items-center justify-center select-none">
+                        <!-- Shirt Base + Placed Films rendered dynamically -->
+                    </div>
+                    <div id="preview-details" class="text-[11px] text-zinc-600 bg-zinc-50 px-3 py-2 rounded-xl border border-zinc-200"></div>
                 </div>
+
+                <!-- Right: Multi-Film Controls -->
+                <div class="md:col-span-5 flex flex-col justify-between space-y-3">
+                    <div class="space-y-3">
+                        <!-- Quick Add Another Film -->
+                        <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3 space-y-2">
+                            <div class="text-xs font-bold text-brand-black flex items-center gap-1.5">
+                                <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-brand-orange"></i>
+                                เพิ่มลายลงบน Mock-up
+                            </div>
+                            <div class="flex gap-1.5">
+                                <select id="mockup-add-design-select" class="flex-1 px-2.5 py-1.5 rounded-xl border border-zinc-300 text-xs font-bold bg-white"></select>
+                                <button type="button" onclick="addFilmToMockup()" class="px-3 py-1.5 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold shrink-0">+ วาง</button>
+                            </div>
+                        </div>
+
+                        <!-- Quick Position Presets -->
+                        <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3 space-y-2">
+                            <div class="text-xs font-bold text-brand-black">ย้ายลายที่เลือกไปยังมุม:</div>
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" onclick="snapSelectedFilm('left')" class="py-1.5 rounded-xl bg-white border border-zinc-300 hover:border-brand-orange text-xs font-bold">อกซ้าย</button>
+                                <button type="button" onclick="snapSelectedFilm('right')" class="py-1.5 rounded-xl bg-white border border-zinc-300 hover:border-brand-orange text-xs font-bold">อกขวา</button>
+                                <button type="button" onclick="snapSelectedFilm('center')" class="py-1.5 rounded-xl bg-white border border-zinc-300 hover:border-brand-orange text-xs font-bold">กลางอก</button>
+                                <button type="button" onclick="snapSelectedFilm('back')" class="py-1.5 rounded-xl bg-white border border-zinc-300 hover:border-brand-orange text-xs font-bold">ด้านหลัง (กลาง)</button>
+                            </div>
+                        </div>
+
+                        <!-- Active Films Layer List -->
+                        <div class="space-y-1.5">
+                            <div class="text-xs font-bold text-zinc-600 flex justify-between">
+                                <span>ฟิล์มบน Mock-up (<span id="mockup-layer-count">0</span> ชิ้น)</span>
+                                <button type="button" onclick="clearMockupFilms()" class="text-[11px] text-red-500 hover:underline">ล้างทั้งหมด</button>
+                            </div>
+                            <div id="mockup-layers-list" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 pt-2 border-t border-zinc-200">
+                        <button type="button" onclick="closeModal('preview-modal')" class="flex-1 py-2.5 rounded-xl bg-zinc-100 font-bold text-xs sm:text-sm">ปิด</button>
+                        <button type="button" onclick="addMockupToCart()" class="flex-1 py-2.5 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-xs sm:text-sm shadow">เพิ่มทั้งหมดลงตะกร้า</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Cashier Login Modal -->
+    <div id="cashier-login-modal" class="hidden fixed inset-0 z-[110] bg-black/80 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl">
+            <div class="bg-brand-black text-white px-5 py-5 flex flex-col items-center text-center space-y-2 relative">
+                <button type="button" onclick="closeModal('cashier-login-modal')" class="absolute right-4 top-4 text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <div class="w-12 h-12 rounded-2xl bg-brand-orange flex items-center justify-center shadow border border-orange-400">
+                    <svg viewBox="0 0 64 64" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M10 14H54V23H37V52H27V23H10V14Z" fill="white"/>
+                        <circle cx="51" cy="30" r="4.5" fill="#111111"/>
+                    </svg>
+                </div>
+                <h3 class="font-display font-black text-lg">TUM<span class="text-brand-orange">-LAB</span> CASHIER</h3>
+                <p class="text-xs text-zinc-400">กรุณาใส่รหัสผ่าน (PIN) เพื่อเข้าใช้งานหน้าแคชเชียร์</p>
+            </div>
+            <div class="p-5 space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-zinc-700 mb-1">รหัสผ่านแคชเชียร์ (ค่าเริ่มต้น: 1234)</label>
+                    <input type="password" id="cashier-pin-input" onkeydown="if(event.key==='Enter') submitCashierLogin()" placeholder="••••" class="w-full px-4 py-3 rounded-xl border-2 border-zinc-300 focus:border-brand-orange outline-none text-center font-display font-black text-xl tracking-widest">
+                </div>
+                <div id="cashier-login-error" class="hidden text-xs font-bold text-red-600 text-center bg-red-50 border border-red-200 rounded-xl py-2">รหัสผ่านไม่ถูกต้อง กรุณาลองอีกครั้ง</div>
+                <button type="button" onclick="submitCashierLogin()" class="w-full py-3 rounded-2xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-sm shadow transition">เข้าสู่ระบบแคชเชียร์</button>
             </div>
         </div>
     </div>
@@ -877,6 +1009,7 @@
             SLIPS: 'dtf_lab_slip_audits_v3',
             COUNTER: 'dtf_lab_counter_v3',
             LAST_RESET_DATE: 'dtf_lab_last_queue_reset_date_v3',
+            LAST_RESET_AT: 'dtf_lab_last_queue_reset_at_v3',
             PRODUCTS: 'dtf_lab_products_v3',
             DESIGNS: 'dtf_lab_designs_v3',
             SETTINGS: 'dtf_lab_settings_v3',
@@ -930,11 +1063,13 @@
 
         let products = loadJSON(KEYS.PRODUCTS, defaultProducts);
         let designs = loadJSON(KEYS.DESIGNS, defaultDesigns);
-        let settings = loadJSON(KEYS.SETTINGS, { giftWrapFee: 30, promptPayId: '0800000000' });
+        let settings = loadJSON(KEYS.SETTINGS, { giftWrapFee: 30, promptPayId: '0800000000', cashierPin: '1234' });
         let allOrders = loadJSON(KEYS.ORDERS, []);
+        let isCashierAuthed = sessionStorage.getItem('tum_lab_cashier_authed') === '1';
         let slipAudits = loadJSON(KEYS.SLIPS, []);
         let queueCounter = loadJSON(KEYS.COUNTER, 0);
         let lastQueueResetDate = localStorage.getItem(KEYS.LAST_RESET_DATE) || '';
+        let lastQueueResetAt = Number(localStorage.getItem(KEYS.LAST_RESET_AT) || 0);
         let myTicketIds = loadJSON(KEYS.MY_TICKETS, []);
 
         function checkDailyQueueReset(showNotify = false) {
@@ -942,9 +1077,13 @@
             if (lastQueueResetDate !== todayStr) {
                 queueCounter = 0;
                 lastQueueResetDate = todayStr;
+                lastQueueResetAt = Date.now();
                 saveJSON(KEYS.COUNTER, queueCounter);
-                try { localStorage.setItem(KEYS.LAST_RESET_DATE, lastQueueResetDate); } catch {}
-                if (showNotify) showToast('ขึ้นวันใหม่แล้ว — รีเซ็ตเลขคิวเริ่ม A001 อัตโนมัติ');
+                try {
+                    localStorage.setItem(KEYS.LAST_RESET_DATE, lastQueueResetDate);
+                    localStorage.setItem(KEYS.LAST_RESET_AT, String(lastQueueResetAt));
+                } catch {}
+                if (showNotify) showToast('ขึ้นวันใหม่แล้ว — รีเซ็ตเลขคิวเริ่ม A001 และยอดวันนี้เป็น ฿0.00 อัตโนมัติ');
                 return true;
             }
             return false;
@@ -1080,37 +1219,16 @@
             if (st === 'duplicate') return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-zinc-200 text-zinc-800 whitespace-nowrap">✕ สลิปซ้ำ/ปฏิเสธ</span>`;
             return `<span class="text-zinc-400 text-[11px]">-</span>`;
         }
-
-        function updateSlipAlertBadge() {
-            const count = slipAudits.filter(s => s.status === 'mismatch' || s.status === 'pending_review').length;
-            const b = document.getElementById('slip-alert-badge');
-            if (!b) return;
-            b.textContent = count;
-            b.classList.toggle('hidden', count === 0);
-        }
-
-        // Cross-tab real-time sync
-        window.addEventListener('storage', (e) => {
-            if (e.key === KEYS.ORDERS || e.key === KEYS.SLIPS) {
-                allOrders = loadJSON(KEYS.ORDERS, []);
-                slipAudits = loadJSON(KEYS.SLIPS, []);
-                checkMyTicketsAlerts();
-                updateSlipAlertBadge();
-                renderCashierOrders();
-                renderSlipAudits();
-                renderMyTicketsBar();
-                renderActiveTicket();
-            } else if (e.key === KEYS.PRODUCTS) {
-                products = loadJSON(KEYS.PRODUCTS, defaultProducts);
-                renderBuilder(); renderBlankStock();
-            } else if (e.key === KEYS.DESIGNS) {
-                designs = loadJSON(KEYS.DESIGNS, defaultDesigns);
-                renderBuilder(); renderInventoryDesigns();
-            }
-        });
-
-        // ---------- MODE SWITCHING ----------
+        // ---------- MODE SWITCHING & CASHIER LOGIN ----------
         window.switchMode = (mode) => {
+            if (mode === 'cashier' && !isCashierAuthed) {
+                document.getElementById('cashier-pin-input').value = '';
+                document.getElementById('cashier-login-error').classList.add('hidden');
+                document.getElementById('cashier-login-modal').classList.remove('hidden');
+                setTimeout(() => document.getElementById('cashier-pin-input').focus(), 100);
+                lucide.createIcons();
+                return;
+            }
             const sc = document.getElementById('section-customer');
             const sk = document.getElementById('section-cashier');
             const tc = document.getElementById('tab-customer');
@@ -1129,132 +1247,357 @@
             }
             lucide.createIcons();
         };
-        window.handleLogoClick = () => {
-            const params = new URLSearchParams(window.location.search);
-            if (params.get('mode') === 'customer') return startNewOrder();
-            switchMode('customer'); startNewOrder();
+
+        window.submitCashierLogin = () => {
+            const entered = document.getElementById('cashier-pin-input').value.trim();
+            const expected = String(settings.cashierPin || '1234');
+            if (entered === expected) {
+                isCashierAuthed = true;
+                sessionStorage.setItem('tum_lab_cashier_authed', '1');
+                closeModal('cashier-login-modal');
+                switchMode('cashier');
+                showToast('เข้าสู่ระบบแคชเชียร์ TUM-LAB สำเร็จ');
+            } else {
+                document.getElementById('cashier-login-error').classList.remove('hidden');
+            }
         };
 
-        // ---------- CUSTOMER BUILDER ----------
+        window.logoutCashier = () => {
+            isCashierAuthed = false;
+            sessionStorage.removeItem('tum_lab_cashier_authed');
+            switchMode('customer');
+            showToast('ออกจากระบบแคชเชียร์แล้ว');
+        };
+        window.handleLogoClick = () => {
+            if (!document.getElementById('section-customer').classList.contains('hidden')) {
+                startNewOrder();
+            } else {
+                switchMode('customer');
+                startNewOrder();
+            }
+        };
+
+        // ---------- INTERACTIVE MULTI-FILM MOCK-UP ----------
+        let mockupSide = 'front';
+        let mockupFilms = []; // [{ id, designId, side, x, y }] (ขนาดยึดตามความกว้างจริงของฟิล์มเท่านั้น)
+        let selectedMockupFilmId = null;
+        let dragState = null;
+
+        function getRealFilmWidthPct(des, prod, isFilm) {
+            if (!des) return 30;
+            const maxW = isFilm ? 45 : (Number(prod?.maxW) || 36);
+            const pct = (Number(des.width || 20) / maxW) * 72;
+            return Math.min(78, Math.max(12, pct));
+        }
+
+        window.openPreviewModal = () => {
+            const des = getSelectedDesign();
+            if (!des) return showToast('กรุณาเลือกลายฟิล์มก่อน');
+            const sel = document.getElementById('mockup-add-design-select');
+            sel.innerHTML = designs.map(d => `<option value="${d.id}" ${d.id === des.id ? 'selected' : ''}>${d.code} (${d.width}×${d.height} ซม. • ฿${d.price})</option>`).join('');
+            if (mockupFilms.length === 0) {
+                mockupSide = 'front';
+                const fid = 'mf-' + Date.now();
+                mockupFilms = [{ id: fid, designId: des.id, side: 'front', x: 50, y: 42 }];
+                selectedMockupFilmId = fid;
+            }
+            setMockupSide(mockupSide);
+            document.getElementById('preview-modal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.setMockupSide = (side) => {
+            mockupSide = side;
+            const fb = document.getElementById('mockup-side-front');
+            const bb = document.getElementById('mockup-side-back');
+            if (fb && bb) {
+                fb.className = side === 'front' ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-black text-white' : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600';
+                bb.className = side === 'back' ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-black text-white' : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600';
+            }
+            renderMockupStage();
+        };
+
+        window.addFilmToMockup = () => {
+            const did = document.getElementById('mockup-add-design-select').value;
+            if (!did) return;
+            const fid = 'mf-' + Date.now() + Math.random().toString(36).slice(2, 5);
+            const offset = (mockupFilms.filter(f => f.side === mockupSide).length % 4) * 6;
+            mockupFilms.push({ id: fid, designId: did, side: mockupSide, x: Math.min(72, 50 + offset), y: Math.min(68, 42 + offset) });
+            selectedMockupFilmId = fid;
+            renderMockupStage();
+        };
+
+        window.selectMockupFilm = (id) => {
+            selectedMockupFilmId = id;
+            const f = mockupFilms.find(x => x.id === id);
+            if (f && f.side !== mockupSide) setMockupSide(f.side);
+            else renderMockupStage();
+        };
+
+        window.removeMockupFilm = (id) => {
+            mockupFilms = mockupFilms.filter(x => x.id !== id);
+            if (selectedMockupFilmId === id) selectedMockupFilmId = mockupFilms[0]?.id || null;
+            renderMockupStage();
+        };
+
+        window.clearMockupFilms = () => {
+            mockupFilms = [];
+            selectedMockupFilmId = null;
+            renderMockupStage();
+        };
+
+        window.snapSelectedFilm = (preset) => {
+            const f = mockupFilms.find(x => x.id === selectedMockupFilmId);
+            if (!f) return showToast('กรุณาคลิกเลือกฟิล์มบนเสื้อก่อน');
+            if (preset === 'left') { f.side = 'front'; f.x = 64; f.y = 33; setMockupSide('front'); }
+            else if (preset === 'right') { f.side = 'front'; f.x = 36; f.y = 33; setMockupSide('front'); }
+            else if (preset === 'center') { f.side = 'front'; f.x = 50; f.y = 43; setMockupSide('front'); }
+            else if (preset === 'back') { f.side = 'back'; f.x = 50; f.y = 40; setMockupSide('back'); }
+        };
+
+        function renderMockupStage() {
+            const prod = getSelectedProduct();
+            const isFilm = temp.productId === 'film_only';
+            const stage = document.getElementById('preview-stage');
+            const bgVisual = (!isFilm && prod.img && mockupSide === 'front')
+                ? `<img src="${prod.img}" class="absolute inset-0 w-full h-full object-contain p-4 pointer-events-none">`
+                : `<div class="absolute inset-0 flex flex-col items-center justify-center text-zinc-300 pointer-events-none">
+                    <i data-lucide="${isFilm ? 'square-dashed' : (prod.id === 'tshirt' ? 'shirt' : 'shopping-bag')}" class="w-64 h-64 stroke-[1.1]"></i>
+                    <span class="text-[11px] font-bold text-zinc-400 -mt-3">${mockupSide === 'back' ? 'ด้านหลัง (BACK)' : 'ด้านหน้า (FRONT)'}</span>
+                   </div>`;
+
+            const sideFilms = mockupFilms.filter(f => f.side === mockupSide);
+            const filmsHtml = sideFilms.map(f => {
+                const des = designs.find(d => d.id === f.designId);
+                if (!des) return '';
+                const isSel = f.id === selectedMockupFilmId;
+                const realWidthPct = getRealFilmWidthPct(des, prod, isFilm);
+                const visual = des.img
+                    ? `<img src="${des.img}" class="w-full h-auto object-contain rounded pointer-events-none">`
+                    : `<div class="w-full rounded flex items-center justify-center text-white font-display font-black text-xs shadow pointer-events-none" style="background:${des.color || '#F97316'}; aspect-ratio: ${des.width || 20} / ${des.height || 24};">${des.code}</div>`;
+                return `<div data-fid="${f.id}" onmousedown="startMockupDrag(event,'${f.id}')" ontouchstart="startMockupDrag(event,'${f.id}')" class="mockup-item absolute -translate-x-1/2 -translate-y-1/2 p-1 rounded-lg transition-shadow ${isSel ? 'z-20 border-2 border-dashed border-brand-orange bg-white/85 shadow-lg' : 'z-10 border border-dashed border-zinc-400/70 bg-white/60'}" style="left:${f.x}%; top:${f.y}%; width:${realWidthPct}%;">
+                    ${visual}
+                    <div class="text-[9px] text-center font-bold bg-brand-black text-white rounded px-1 mt-0.5 truncate pointer-events-none">${des.code} (${des.width}×${des.height} ซม.)</div>
+                </div>`;
+            }).join('');
+
+            stage.innerHTML = bgVisual + filmsHtml;
+            document.getElementById('mockup-layer-count').textContent = mockupFilms.length;
+            document.getElementById('mockup-layers-list').innerHTML = mockupFilms.map(f => {
+                const des = designs.find(d => d.id === f.designId);
+                const isSel = f.id === selectedMockupFilmId;
+                return `<div onclick="selectMockupFilm('${f.id}')" class="p-2.5 rounded-xl border text-xs cursor-pointer transition ${isSel ? 'border-brand-orange bg-orange-50' : 'border-zinc-200 bg-white'}">
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="font-bold truncate">${des?.code || '-'} <span class="text-[10px] text-zinc-500">(${f.side === 'front' ? 'หน้า' : 'หลัง'})</span></span>
+                        <button type="button" onclick="event.stopPropagation(); removeMockupFilm('${f.id}')" class="text-red-500 hover:text-red-700 font-bold px-1">×</button>
+                    </div>
+                    <div class="text-[10px] font-semibold text-zinc-500 mt-1 flex items-center gap-1">
+                        <i data-lucide="lock" class="w-3 h-3 text-brand-orange"></i>
+                        ขนาดจริงล็อกไว้: ${des?.width || 0} × ${des?.height || 0} ซม.
+                    </div>
+                </div>`;
+            }).join('') || `<div class="text-[11px] text-zinc-400 text-center py-3">ยังไม่มีลายบนเสื้อ กด "+ วาง" ด้านบน</div>`;
+
+            document.getElementById('preview-details').innerHTML = `<strong>สินค้า:</strong> ${prod.name} ${isFilm ? '' : `(${temp.color} / ${temp.size})`} • <strong>จำนวนฟิล์ม:</strong> ${mockupFilms.length} ชิ้น • <span class="text-brand-orange font-bold">ล็อกขนาดตามฟิล์มจริง</span>`;
+            lucide.createIcons();
+        }
+
+        window.startMockupDrag = (e, fid) => {
+            e.preventDefault();
+            selectedMockupFilmId = fid;
+            const stage = document.getElementById('preview-stage');
+            const rect = stage.getBoundingClientRect();
+            const pt = e.touches ? e.touches[0] : e;
+            dragState = { fid, rect };
+            const onMove = (ev) => {
+                if (!dragState) return;
+                const p = ev.touches ? ev.touches[0] : ev;
+                const f = mockupFilms.find(x => x.id === dragState.fid);
+                if (!f) return;
+                f.x = Math.min(90, Math.max(10, ((p.clientX - dragState.rect.left) / dragState.rect.width) * 100));
+                f.y = Math.min(90, Math.max(10, ((p.clientY - dragState.rect.top) / dragState.rect.height) * 100));
+                const el = stage.querySelector(`[data-fid="${f.id}"]`);
+                if (el) { el.style.left = f.x + '%'; el.style.top = f.y + '%'; }
+            };
+            const onEnd = () => {
+                dragState = null;
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onEnd);
+                window.removeEventListener('touchmove', onMove);
+                window.removeEventListener('touchend', onEnd);
+                renderMockupStage();
+            };
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onEnd);
+            window.addEventListener('touchmove', onMove, { passive: false });
+            window.addEventListener('touchend', onEnd);
+        };
+
+        window.addMockupToCart = () => {
+            if (mockupFilms.length === 0) return addTempToCart();
+            const prod = getSelectedProduct();
+            const isFilm = temp.productId === 'film_only';
+            const totalDesignPrice = mockupFilms.reduce((s, f) => s + Number((designs.find(d => d.id === f.designId)?.price) || 0), 0);
+            const codeSummary = mockupFilms.map(f => `${designs.find(d => d.id === f.designId)?.code || '?'}(${f.side === 'front' ? 'หน้า' : 'หลัง'})`).join(' + ');
+            cart.push({
+                id: 'ci-' + Date.now() + Math.random().toString(36).slice(2, 5),
+                productId: prod.id, productName: prod.name, isFilmOnly: isFilm,
+                color: isFilm ? '-' : temp.color, size: isFilm ? 'ตามขนาดฟิล์ม' : temp.size,
+                designCode: codeSummary, qty: temp.qty,
+                price: (isFilm ? 0 : Number(prod.price || 0)) + totalDesignPrice,
+                giftWrap: !isFilm && temp.giftWrap, giftWrapFee: Number(settings.giftWrapFee || 0)
+            });
+            showToast(`เพิ่มชุด Mock-up (${mockupFilms.length} ลาย) ลงตะกร้าแล้ว`);
+            renderCart();
+            closeModal('preview-modal');
+        };
+
+        // ---------- ORDER BUILDER HELPERS ----------
         function getSelectedProduct() {
-            if (temp.productId === 'film_only') return { id: 'film_only', name: 'ซื้อเฉพาะฟิล์ม/ลาย', price: 0, isFilmOnly: true, colors: [], sizes: [] };
+            if (temp.productId === 'film_only') {
+                return { id: 'film_only', name: 'ซื้อเฉพาะฟิล์ม/ลาย', price: 0, colors: [], sizes: [], img: '', maxW: 36, maxH: 48 };
+            }
             return products.find(p => p.id === temp.productId) || products[0];
         }
         function getSelectedDesign() {
             return designs.find(d => d.id === temp.designId) || designs[0] || null;
         }
-
-        function renderBuilder() {
-            const pGrid = document.getElementById('product-grid');
-            const cards = [...products.map(p => ({ ...p, isFilmOnly: false })), { id: 'film_only', name: 'ซื้อเฉพาะฟิล์ม/ลาย', price: 0, isFilmOnly: true, img: '' }];
-            pGrid.innerHTML = cards.map(p => {
-                const act = temp.productId === p.id;
-                const thumb = p.img
-                    ? `<img src="${p.img}" class="w-full h-24 object-cover rounded-xl mb-2 border border-zinc-200">`
-                    : `<div class="w-full h-24 rounded-xl mb-2 bg-zinc-100 flex items-center justify-center text-zinc-400"><i data-lucide="${p.isFilmOnly ? 'layers' : (p.id === 'tshirt' ? 'shirt' : 'shopping-bag')}" class="w-8 h-8"></i></div>`;
-                return `<button type="button" onclick="selectProduct('${p.id}')" class="p-2.5 rounded-2xl border-2 text-left transition ${act ? 'border-brand-orange bg-orange-50 shadow-sm' : 'border-zinc-200 bg-white hover:border-zinc-400'}">
-                    ${thumb}
-                    <div class="text-xs font-bold text-brand-black truncate">${p.name}</div>
-                    <div class="text-xs font-display font-black ${p.isFilmOnly ? 'text-sky-600' : 'text-brand-orange'} mt-0.5">${p.isFilmOnly ? 'เลือกเฉพาะลาย' : formatMoney(p.price)}</div>
-                </button>`;
-            }).join('');
-
-            const prod = getSelectedProduct();
-            const isFilm = temp.productId === 'film_only';
-            document.getElementById('blank-options-panel').classList.toggle('hidden', isFilm);
-            document.getElementById('film-only-panel').classList.toggle('hidden', !isFilm);
-
-            if (!isFilm && prod) {
-                if (!prod.colors.includes(temp.color)) temp.color = prod.colors[0] || '';
-                if (!prod.sizes.includes(temp.size)) temp.size = prod.sizes[0] || '';
-                document.getElementById('color-options').innerHTML = prod.colors.map(c => `<button type="button" onclick="selectColor('${c}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition ${temp.color === c ? 'border-brand-orange bg-brand-black text-white' : 'border-zinc-200 bg-white text-zinc-700'}">${c}</button>`).join('');
-                document.getElementById('size-options').innerHTML = prod.sizes.map(s => `<button type="button" onclick="selectSize('${s}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition ${temp.size === s ? 'border-brand-orange bg-brand-black text-white' : 'border-zinc-200 bg-white text-zinc-700'}">${s}</button>`).join('');
-            }
-
-            const filtered = temp.designCat === 'ALL' ? designs : designs.filter(d => d.cat === temp.designCat);
-            document.getElementById('design-grid').innerHTML = filtered.map(d => {
-                const act = temp.designId === d.id;
-                const visual = d.img
-                    ? `<img src="${d.img}" class="w-full h-24 object-contain rounded-xl bg-zinc-50 mb-2">`
-                    : `<div class="w-full h-24 rounded-xl mb-2 flex items-center justify-center text-white font-display font-black text-sm" style="background:${d.color || '#F97316'}">${d.code}</div>`;
-                return `<button type="button" onclick="selectDesign('${d.id}')" class="p-2.5 rounded-2xl border-2 text-left transition ${act ? 'border-brand-orange bg-orange-50 shadow-sm' : 'border-zinc-200 bg-white hover:border-zinc-400'}">
-                    ${visual}
-                    <div class="flex items-center justify-between"><span class="text-xs font-display font-black">${d.code}</span><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-700">${d.cat}</span></div>
-                    <div class="text-[11px] text-zinc-500 mt-0.5">ขนาด ${d.width}×${d.height} ซม.</div>
-                    <div class="text-xs font-display font-black text-brand-orange mt-0.5">+${formatMoney(d.price)}</div>
-                </button>`;
-            }).join('') || `<div class="col-span-full text-center text-xs text-zinc-400 py-6">ไม่มีลายในหมวดหมู่นี้</div>`;
-
-            syncGiftWrapText();
-            updateTempPrice();
-            lucide.createIcons();
+        function updateSlipAlertBadge() {
+            const alertCount = slipAudits.filter(s => s.status === 'mismatch' || s.status === 'pending_review').length;
+            const badge = document.getElementById('slip-alert-badge');
+            if (!badge) return;
+            badge.textContent = alertCount;
+            badge.classList.toggle('hidden', alertCount === 0);
         }
-
-        window.selectProduct = (id) => { temp.productId = id; temp.giftWrap = false; document.getElementById('temp-gift-wrap').checked = false; renderBuilder(); };
-        window.selectColor = (c) => { temp.color = c; renderBuilder(); };
-        window.selectSize = (s) => { temp.size = s; renderBuilder(); };
-        window.selectDesign = (id) => { temp.designId = id; renderBuilder(); };
-        window.selectDesignCat = (cat) => {
-            temp.designCat = cat;
-            document.querySelectorAll('.cat-btn').forEach(b => {
-                b.className = b.dataset.cat === cat ? 'cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-black text-white' : 'cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-100 text-zinc-700';
-            });
-            renderBuilder();
-        };
-        window.adjustTempQty = (delta) => {
-            temp.qty = Math.max(1, temp.qty + delta);
-            document.getElementById('temp-qty-display').textContent = temp.qty;
-            document.getElementById('temp-qty-display-film').textContent = temp.qty;
-            syncGiftWrapText();
-            updateTempPrice();
-        };
-        window.toggleGiftWrap = () => { temp.giftWrap = document.getElementById('temp-gift-wrap').checked; syncGiftWrapText(); updateTempPrice(); };
-        window.togglePressService = (checked) => {
-            filmPressService = Boolean(checked);
-            const tCb = document.getElementById('temp-press-service');
-            const cCb = document.getElementById('cart-press-checkbox');
-            if (tCb) tCb.checked = filmPressService;
-            if (cCb) cCb.checked = filmPressService;
-            updateTempPrice();
-            renderCart();
-        };
         function syncGiftWrapText() {
             const fee = Number(settings.giftWrapFee || 0);
             const el = document.getElementById('gift-wrap-price-text');
-            if (el) el.textContent = `+฿${fee * temp.qty} (฿${fee} × ${temp.qty} ชิ้น)`;
+            if (el) el.textContent = `+${formatMoney(fee * temp.qty)} (฿${fee} × ${temp.qty} ชิ้น)`;
         }
         function updateTempPrice() {
             const prod = getSelectedProduct();
             const des = getSelectedDesign();
             const isFilm = temp.productId === 'film_only';
-            const unitBase = (isFilm ? 0 : Number(prod?.price || 0)) + Number(des?.price || 0);
-            const wrapUnit = (!isFilm && temp.giftWrap) ? Number(settings.giftWrapFee || 0) : 0;
-            const pressExtra = (isFilm && filmPressService) ? 50 : 0;
-            const total = (unitBase + wrapUnit) * temp.qty + pressExtra;
-            document.getElementById('temp-total-price').textContent = formatMoney(total);
-            document.getElementById('temp-summary-text').textContent = `${prod?.name || ''} ${isFilm ? '' : `(${temp.color}/${temp.size})`} + ${des?.code || '-'} × ${temp.qty} ชิ้น${pressExtra > 0 ? ' + ค่ารีดเหมา ฿50' : ''}`;
+            const basePrice = isFilm ? 0 : Number(prod.price || 0);
+            const designPrice = des ? Number(des.price || 0) : 0;
+            const giftFee = (!isFilm && temp.giftWrap) ? Number(settings.giftWrapFee || 0) : 0;
+            const total = (basePrice + designPrice + giftFee) * temp.qty;
+            const priceEl = document.getElementById('temp-total-price');
+            if (priceEl) priceEl.textContent = formatMoney(total);
+            const sumEl = document.getElementById('temp-summary-text');
+            if (sumEl) {
+                sumEl.textContent = `${prod.name}${isFilm ? '' : ` (${temp.color}/${temp.size})`} • ลาย ${des ? des.code : '-'} × ${temp.qty}${(!isFilm && temp.giftWrap) ? ' • ห่อของขวัญ' : ''}`;
+            }
         }
-
-        // ---------- REAL-SCALE PREVIEW ----------
-        window.openPreviewModal = () => {
-            const prod = getSelectedProduct();
-            const des = getSelectedDesign();
-            if (!des) return showToast('กรุณาเลือกลายฟิล์มก่อน');
-            const isFilm = temp.productId === 'film_only';
-            const realMaxW = isFilm ? 36 : (prod.maxW || 36);
-            const widthPct = Math.min(80, Math.max(15, (Number(des.width) / realMaxW) * 78));
-            const bgVisual = (!isFilm && prod.img)
-                ? `<img src="${prod.img}" class="absolute inset-0 w-full h-full object-contain p-4">`
-                : `<div class="absolute inset-0 flex items-center justify-center text-zinc-300"><i data-lucide="${isFilm ? 'square-dashed' : (prod.id === 'tshirt' ? 'shirt' : 'shopping-bag')}" class="w-56 h-56 stroke-[1.2]"></i></div>`;
-            const filmVisual = des.img
-                ? `<img src="${des.img}" class="w-full h-auto object-contain rounded shadow-sm">`
-                : `<div class="w-full aspect-square rounded flex items-center justify-center text-white font-display font-black text-sm shadow" style="background:${des.color || '#F97316'}">${des.code}</div>`;
-            document.getElementById('preview-stage').innerHTML = `${bgVisual}<div class="relative z-10 border-2 border-dashed border-brand-orange bg-white/80 p-1 rounded-lg flex flex-col items-center shadow-lg" style="width:${widthPct}%;">${filmVisual}<span class="mt-1 bg-brand-black text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap">${des.width} × ${des.height} cm</span></div>`;
-            document.getElementById('preview-details').innerHTML = `<div><strong>สินค้า:</strong> ${prod.name} ${isFilm ? '' : `(${temp.color} / ไซส์ ${temp.size})`}</div><div><strong>ลายฟิล์ม:</strong> ${des.code} (${des.cat}) — ขนาดจริง ${des.width} × ${des.height} ซม.</div><div><strong>จำนวน:</strong> ${temp.qty} ชิ้น ${(!isFilm && temp.giftWrap) ? '+ ห่อของขวัญ' : ''}</div>`;
-            document.getElementById('preview-modal').classList.remove('hidden');
-            lucide.createIcons();
+        window.selectProduct = (id) => {
+            temp.productId = id;
+            if (id !== 'film_only') {
+                const p = products.find(x => x.id === id) || products[0];
+                if (p) {
+                    if (!p.colors.includes(temp.color)) temp.color = p.colors[0] || '';
+                    if (!p.sizes.includes(temp.size)) temp.size = p.sizes[0] || '';
+                }
+            }
+            renderBuilder();
         };
+        window.selectColor = (c) => { temp.color = c; renderBuilder(); };
+        window.selectSize = (s) => { temp.size = s; renderBuilder(); };
+        window.adjustTempQty = (delta) => {
+            temp.qty = Math.max(1, temp.qty + delta);
+            const d1 = document.getElementById('temp-qty-display');
+            const d2 = document.getElementById('temp-qty-display-film');
+            if (d1) d1.textContent = temp.qty;
+            if (d2) d2.textContent = temp.qty;
+            syncGiftWrapText();
+            updateTempPrice();
+        };
+        window.toggleGiftWrap = () => {
+            const cb = document.getElementById('temp-gift-wrap');
+            temp.giftWrap = cb ? cb.checked : false;
+            updateTempPrice();
+        };
+        window.togglePressService = (checked) => {
+            filmPressService = !!checked;
+            const tCb = document.getElementById('temp-press-service');
+            const cCb = document.getElementById('cart-press-checkbox');
+            if (tCb) tCb.checked = filmPressService;
+            if (cCb) cCb.checked = filmPressService;
+            renderCart();
+        };
+        window.selectDesignCat = (cat) => {
+            temp.designCat = cat;
+            document.querySelectorAll('#design-cat-tabs .cat-btn').forEach(btn => {
+                const active = btn.dataset.cat === cat;
+                btn.className = active
+                    ? 'cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-black text-white'
+                    : 'cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-100 text-zinc-700';
+            });
+            renderBuilder();
+        };
+        window.selectDesign = (id) => { temp.designId = id; renderBuilder(); };
 
+        function renderBuilder() {
+            const pGrid = document.getElementById('product-grid');
+            if (pGrid) {
+                const items = [
+                    ...products,
+                    { id: 'film_only', name: 'ซื้อเฉพาะฟิล์ม/ลาย', price: 0, isFilmOnly: true }
+                ];
+                pGrid.innerHTML = items.map(p => {
+                    const active = temp.productId === p.id;
+                    const isFilm = p.id === 'film_only';
+                    return `<button type="button" onclick="selectProduct('${p.id}')" class="p-3 rounded-2xl border-2 text-left transition flex flex-col gap-2 ${active ? 'border-brand-orange bg-orange-50 shadow-sm' : 'border-zinc-200 bg-white hover:border-zinc-300'}">
+                        <div class="w-full aspect-square rounded-xl bg-zinc-100 overflow-hidden flex items-center justify-center">
+                            ${!isFilm && p.img ? `<img src="${p.img}" class="w-full h-full object-cover">` : `<i data-lucide="${isFilm ? 'layers' : (p.id === 'tshirt' ? 'shirt' : 'shopping-bag')}" class="w-10 h-10 ${active ? 'text-brand-orange' : 'text-zinc-400'}"></i>`}
+                        </div>
+                        <div>
+                            <div class="text-xs font-extrabold text-brand-black leading-tight">${p.name}</div>
+                            <div class="text-[11px] font-bold ${isFilm ? 'text-orange-600' : 'text-zinc-500'} mt-0.5">${isFilm ? 'ตามราคาแผ่นฟิล์ม' : `฿${p.price}`}</div>
+                        </div>
+                    </button>`;
+                }).join('');
+            }
+
+            const isFilm = temp.productId === 'film_only';
+            document.getElementById('blank-options-panel')?.classList.toggle('hidden', isFilm);
+            document.getElementById('film-only-panel')?.classList.toggle('hidden', !isFilm);
+
+            const prod = getSelectedProduct();
+            if (!isFilm) {
+                const cEl = document.getElementById('color-options');
+                if (cEl) cEl.innerHTML = (prod.colors || []).map(c => `<button type="button" onclick="selectColor('${c}')" class="px-3 py-1.5 rounded-xl border-2 text-xs font-bold transition ${temp.color === c ? 'border-brand-orange bg-orange-50 text-brand-orange' : 'border-zinc-200 bg-white text-zinc-700'}">${c}</button>`).join('');
+                const sEl = document.getElementById('size-options');
+                if (sEl) sEl.innerHTML = (prod.sizes || []).map(s => `<button type="button" onclick="selectSize('${s}')" class="px-3 py-1.5 rounded-xl border-2 text-xs font-bold transition ${temp.size === s ? 'border-brand-orange bg-orange-50 text-brand-orange' : 'border-zinc-200 bg-white text-zinc-700'}">${s}</button>`).join('');
+            }
+
+            const d1 = document.getElementById('temp-qty-display');
+            const d2 = document.getElementById('temp-qty-display-film');
+            if (d1) d1.textContent = temp.qty;
+            if (d2) d2.textContent = temp.qty;
+            syncGiftWrapText();
+
+            const filteredDesigns = temp.designCat === 'ALL' ? designs : designs.filter(d => d.cat === temp.designCat);
+            if (!filteredDesigns.some(d => d.id === temp.designId) && filteredDesigns.length > 0) {
+                temp.designId = filteredDesigns[0].id;
+            }
+            const dGrid = document.getElementById('design-grid');
+            if (dGrid) {
+                dGrid.innerHTML = filteredDesigns.map(d => {
+                    const active = temp.designId === d.id;
+                    return `<button type="button" onclick="selectDesign('${d.id}')" class="p-2.5 rounded-2xl border-2 text-left transition space-y-1.5 ${active ? 'border-brand-orange bg-orange-50 shadow-sm' : 'border-zinc-200 bg-white hover:border-zinc-300'}">
+                        ${d.img ? `<img src="${d.img}" class="w-full h-24 object-contain rounded-xl bg-zinc-50">` : `<div class="w-full h-24 rounded-xl flex items-center justify-center text-white font-display font-black text-sm" style="background:${d.color || '#F97316'}">${d.code}</div>`}
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="font-display font-black text-xs">${d.code}</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-zinc-100">${d.cat}</span>
+                        </div>
+                        <div class="text-[11px] text-zinc-500">${d.width}×${d.height} ซม. • <strong class="text-brand-orange">฿${d.price}</strong></div>
+                    </button>`;
+                }).join('') || `<div class="col-span-full text-center text-xs text-zinc-400 py-6">ไม่มีลายในหมวดหมู่นี้</div>`;
+            }
+
+            updateTempPrice();
+            lucide.createIcons();
+        }
         // ---------- CART & CHECKOUT ----------
         window.addTempToCart = () => {
             const prod = getSelectedProduct();
@@ -1626,7 +1969,7 @@
             document.getElementById('cashier-current-date').textContent = today.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
             document.getElementById('cashier-next-queue').textContent = `A${String(queueCounter + 1).padStart(3, '0')}`;
 
-            const todayOrders = allOrders.filter(o => isSameDay(o.createdAt, today));
+            const todayOrders = allOrders.filter(o => isSameDay(o.createdAt, today) && o.createdAt >= lastQueueResetAt);
             const todayPaid = todayOrders.filter(o => o.paymentStatus === 'paid');
             const cashSum = todayPaid.filter(o => o.paymentMethod === 'cash').reduce((s, o) => s + Number(o.cashPayable ?? o.totalPrice), 0);
             const ppSum = todayPaid.filter(o => o.paymentMethod === 'promptpay').reduce((s, o) => s + Number(o.totalPrice), 0);
@@ -1636,7 +1979,7 @@
 
             const grid = document.getElementById('cashier-orders-grid');
             if (todayOrders.length === 0) {
-                grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-10 text-center text-zinc-400">ยังไม่มีคิวออเดอร์ของวันนี้</div>`;
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-10 text-center text-zinc-400">ยังไม่มีคิวออเดอร์ในรอบวันนี้ (ยอดเริ่มที่ ฿0.00)</div>`;
                 return;
             }
             grid.innerHTML = todayOrders.map(o => {
@@ -1789,11 +2132,17 @@
         };
         window.openResetQueueModal = () => { document.getElementById('reset-queue-modal').classList.remove('hidden'); lucide.createIcons(); };
         window.confirmResetQueue = () => {
-            queueCounter = 0; lastQueueResetDate = getTodayYMD();
+            queueCounter = 0;
+            lastQueueResetDate = getTodayYMD();
+            lastQueueResetAt = Date.now();
             saveJSON(KEYS.COUNTER, queueCounter);
-            try { localStorage.setItem(KEYS.LAST_RESET_DATE, lastQueueResetDate); } catch {}
-            closeModal('reset-queue-modal'); renderCashierOrders();
-            showToast('รีเซ็ตเลขคิวเริ่ม A001 เรียบร้อย');
+            try {
+                localStorage.setItem(KEYS.LAST_RESET_DATE, lastQueueResetDate);
+                localStorage.setItem(KEYS.LAST_RESET_AT, String(lastQueueResetAt));
+            } catch {}
+            closeModal('reset-queue-modal');
+            renderCashierOrders();
+            showToast('รีเซ็ตเลขคิวเริ่ม A001 และรีเซ็ตยอดวันนี้เป็น ฿0.00 เรียบร้อย');
         };
 
         // ---------- SLIP AUDIT LOG & COMPARISON MODAL ----------
@@ -1999,11 +2348,18 @@
         };
 
         // ---------- INVENTORY & SETTINGS ----------
-        function loadSettingsUI() { document.getElementById('setting-gift-fee').value = settings.giftWrapFee; document.getElementById('setting-promptpay').value = settings.promptPayId; }
+        function loadSettingsUI() {
+            document.getElementById('setting-gift-fee').value = settings.giftWrapFee;
+            document.getElementById('setting-promptpay').value = settings.promptPayId;
+            const pinEl = document.getElementById('setting-cashier-pin');
+            if (pinEl) pinEl.value = settings.cashierPin || '1234';
+        }
         window.saveStoreSettings = () => {
             settings.giftWrapFee = Number(document.getElementById('setting-gift-fee').value || 0);
             settings.promptPayId = document.getElementById('setting-promptpay').value.trim();
-            saveJSON(KEYS.SETTINGS, settings); syncGiftWrapText(); showToast('บันทึกการตั้งค่าร้านเรียบร้อย');
+            const newPin = document.getElementById('setting-cashier-pin')?.value.trim();
+            if (newPin) settings.cashierPin = newPin;
+            saveJSON(KEYS.SETTINGS, settings); syncGiftWrapText(); showToast('บันทึกการตั้งค่าร้าน TUM-LAB เรียบร้อย');
         };
         function renderBlankStock() {
             document.getElementById('blank-stock-grid').innerHTML = products.map((p, idx) => `
@@ -2082,17 +2438,14 @@
         updateTicketBadges();
         updateSlipAlertBadge();
         lucide.createIcons();
+
+        // Hide TUM-LAB Loading Screen
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const loader = document.getElementById('tum-loading-screen');
+                if (loader) loader.classList.add('hide-loader');
+            }, 1350);
+        });
     </script>
 </body>
 </html>
-{
-  "version": 2,
-  "name": "dtf-lab",
-  "cleanUrls": true,
-  "routes": [
-    {
-      "src": "/(.*)",
-      "dest": "/index.html"
-    }
-  ]
-}
