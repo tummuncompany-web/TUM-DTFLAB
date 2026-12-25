@@ -2485,7 +2485,6 @@
             const expectedAmount = Number(o.totalPrice || 0);
             const expectedAmountStr = expectedAmount.toFixed(2);
             const expectedAmountComma = expectedAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            const expectedAccNum = String(settings.accountNumber || '4241801323').replace(/\D/g, '');
             const expectedAccName = String(settings.accountName || 'บจก.ทำมาหากิน2569').replace(/[\s.]/g, '').toLowerCase();
 
             let ocrText = '';
@@ -2499,52 +2498,20 @@
             }
 
             const normalizedText = ocrText.replace(/[\s,]/g, '').toLowerCase();
-            const digitsOnlyText = ocrText.replace(/\D/g, '');
             const cleanNameText = ocrText.replace(/[\s.]/g, '').toLowerCase();
 
-            // ตรวจ 3 เงื่อนไข: ยอดเงิน, ชื่อบริษัท, เลขที่บัญชี
+            // ตรวจเฉพาะ ยอดเงิน, ชื่อบัญชี, วันที่ และเวลาในการโอน
             const matchAmount =
                 normalizedText.includes(expectedAmountStr) ||
                 ocrText.includes(expectedAmountComma) ||
                 normalizedText.includes(expectedAmountStr.replace('.00', ''));
 
-            // ตรวจสอบเลขที่บัญชี (รองรับทั้งเลขเต็ม และกรณีถูกปิดบางส่วนด้วย x / X / * / • เช่น xxx-x-x1323-x)
-            function matchMaskedAccountNumber(text, fullAccDigits) {
-                if (!fullAccDigits) return false;
-                const compactDigits = text.replace(/\D/g, '');
-                if (compactDigits.includes(fullAccDigits)) return true;
-
-                // ดึงกลุ่มข้อความที่มีรูปแบบเลขบัญชีที่ถูกปิดบางส่วน
-                const candidates = text.match(/[0-9xX*•\-]{6,20}/g) || [];
-                for (const raw of candidates) {
-                    const clean = raw.replace(/-/g, '').toLowerCase();
-                    // ตรวจเมื่อความยาวตรงกับเลขบัญชีจริง หรือไล่เทียบตำแหน่งแบบเลื่อน (Sliding Window)
-                    if (clean.length === fullAccDigits.length) {
-                        let matchedDigits = 0;
-                        let mismatch = false;
-                        for (let i = 0; i < fullAccDigits.length; i++) {
-                            const ch = clean[i];
-                            if (/[0-9]/.test(ch)) {
-                                if (ch === fullAccDigits[i]) matchedDigits++;
-                                else { mismatch = true; break; }
-                            }
-                        }
-                        if (!mismatch && matchedDigits >= 3) return true;
-                    }
-                }
-                // กรณี OCR อ่านตกบางตัวแรก/หลัง ให้เช็กชุดตัวเลข 4 หลักหรือ 3 หลักท้ายที่ตรงตำแหน่งกัน
-                if (fullAccDigits.length >= 4 && compactDigits.includes(fullAccDigits.slice(-4))) return true;
-                if (fullAccDigits.length >= 4 && compactDigits.includes(fullAccDigits.slice(-5, -1))) return true;
-                return false;
-            }
-
-            const matchAccNum = matchMaskedAccountNumber(ocrText, expectedAccNum);
             const matchAccName = expectedAccName.length > 0 && (
                 cleanNameText.includes(expectedAccName) ||
                 cleanNameText.includes('ทำมาหากิน')
             );
 
-            // เงื่อนไขที่ 4: วันที่โอนต้องตรงกับวันที่สั่งออเดอร์ และเวลาโอนห่างจากเวลาแนบสลิปไม่เกิน 10 นาที
+            // เงื่อนไขวันที่โอนต้องตรงกับวันที่สั่งออเดอร์ และเวลาโอนห่างจากเวลาแนบสลิปไม่เกิน 10 นาที
             const orderDateObj = new Date(Number(o.createdAt || Date.now()));
             const nowObj = new Date();
             const oDay = orderDateObj.getDate();
@@ -2597,7 +2564,6 @@
             const errors = [];
             if (!matchAmount) errors.push(`ยอดเงินไม่ตรง (ต้องเป็น ${formatMoney(expectedAmount)})`);
             if (!matchAccName) errors.push(`ชื่อบัญชีไม่ตรง (ต้องเป็น ${settings.accountName || 'บจก.ทำมาหากิน2569'})`);
-            if (!matchAccNum) errors.push(`เลขที่บัญชีไม่ตรง (ต้องเป็น ${settings.accountNumber || '4241801323'})`);
             if (!matchOrderDate) errors.push(`วันที่โอนไม่ตรงกับวันที่สั่งออเดอร์ (${dPad}/${mPad}/${oYearBE}) กรุณาติดต่อแคชเชียร์ทันที`);
             if (!matchTimeWithin10Min) errors.push(timeFailReason);
 
@@ -2664,9 +2630,9 @@
             renderActiveTicket();
             if (typeof renderCashierOrders === 'function') renderCashierOrders();
             if (typeof window.mascotSay === 'function') {
-                window.mascotSay('ตรวจสลิปผ่านครบ ยอดและบัญชีตรงเป๊ะ! ชำระเงินเรียบร้อยครับ ✅', 'ticket');
+                window.mascotSay('ตรวจสลิปผ่านครบ ยอดเงิน ชื่อบัญชี วันที่และเวลาตรงเป๊ะ! ชำระเงินเรียบร้อยครับ ✅', 'ticket');
             }
-            showToast('ตรวจสลิปผ่าน! ยอดเงิน ชื่อบริษัท และเลขบัญชีตรงกับระบบ');
+            showToast('ตรวจสลิปผ่าน! ยอดเงิน ชื่อบัญชี วันที่ และเวลาโอนตรงกับระบบ');
         };
 
         window.openResetQueueModal = () => {
