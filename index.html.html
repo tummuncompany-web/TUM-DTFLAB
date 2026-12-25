@@ -359,10 +359,6 @@
                                     <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                                     TUM-LAB สั่งง่ายภายในร้าน
                                 </div>
-                                <div id="session-timer-badge" class="inline-flex items-center gap-1.5 bg-zinc-800 text-zinc-200 border border-zinc-700 px-2.5 py-0.5 rounded-full text-xs font-bold font-display">
-                                    <i data-lucide="timer" class="w-3.5 h-3.5 text-brand-orange"></i>
-                                    <span>เวลาที่เหลือ: <strong id="session-timer-text">10:00</strong></span>
-                                </div>
                             </div>
                             <h1 class="text-xl sm:text-2xl font-extrabold">ออกแบบและเลือกสินค้าที่ชอบ</h1>
                             <p class="text-xs sm:text-sm text-zinc-400 mt-1">ซื้อเสื้อ/กระเป๋าของร้าน <strong class="text-emerald-400">รีดลายให้ฟรี!</strong> หรือซื้อเฉพาะแผ่นฟิล์มแยกได้</p>
@@ -377,11 +373,11 @@
                     <div class="bg-white rounded-3xl p-4 sm:p-6 border border-zinc-200 shadow-sm space-y-4">
                         <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
                             <span class="w-7 h-7 rounded-xl bg-brand-black text-white text-xs font-black flex items-center justify-center">1</span>
-                            เลือกสินค้าเปล่า (หรือซื้อเฉพาะฟิล์ม)
+                            เลือกสินค้าเปล่า (หรือซื้อเฉพาะแผ่นฟิล์ม)
                         </h2>
-                        <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+                        <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
 
-                        <!-- Color / Size / Qty Controls -->
+                        <!-- Blank Product Options (Color, Size, Qty, Gift Wrap) -->
                         <div id="blank-options-panel" class="pt-4 border-t border-zinc-100 space-y-4">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
@@ -1372,6 +1368,33 @@
     <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] bg-brand-black text-white px-5 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2">
         <i data-lucide="bell" class="w-4 h-4 text-brand-orange"></i>
         <span id="toast-msg"></span>
+    </div>
+
+    <!-- Floating Session Timer (10-Minute Countdown Pill — follows every customer screen) -->
+    <div id="floating-session-timer" class="hidden fixed bottom-4 left-4 z-[95] px-3 py-1.5 rounded-full bg-brand-black/95 text-white border border-zinc-700 shadow-xl flex items-center gap-1.5 text-xs font-bold font-display backdrop-blur-sm">
+        <i data-lucide="timer" class="w-3.5 h-3.5 text-brand-orange"></i>
+        <span id="session-timer-text">10:00</span>
+    </div>
+
+    <!-- Geofence Blocked Modal (Outside Tum Screen Lat Phrao 101) -->
+    <div id="geofence-blocked-modal" class="hidden fixed inset-0 z-[130] bg-black/90 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl text-center">
+            <div class="bg-red-600 text-white px-5 py-6 flex flex-col items-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center">
+                    <i data-lucide="map-pin-off" class="w-8 h-8"></i>
+                </div>
+                <h3 class="font-display font-black text-lg">อยู่นอกพื้นที่ให้บริการ</h3>
+                <p id="geofence-dist-msg" class="text-xs text-red-100 leading-relaxed">
+                    ระบบอนุญาตให้สแกนและสั่งซื้อเฉพาะภายในร้าน <strong>Tum Screen ลาดพร้าว 101</strong> (รัศมี 150 เมตร) เท่านั้น
+                </p>
+            </div>
+            <div class="p-5 space-y-2.5">
+                <button type="button" onclick="checkCustomerGeofence()" class="w-full py-3 rounded-2xl bg-brand-black hover:bg-zinc-800 text-white font-bold text-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="locate-fixed" class="w-4 h-4"></i>
+                    ตรวจสอบตำแหน่งอีกครั้ง
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- TUM-LAB Animated Mascot -->
@@ -2852,25 +2875,43 @@
             }
             openSettingsAuthModal('save');
         };
+
         function commitStoreSettings() {
-            settings.bankName = document.getElementById('setting-bank-name').value.trim() || 'ธนาคารกรุงศรี';
-            settings.accountName = document.getElementById('setting-account-name').value.trim() || 'บจก.ทำมาหากิน2569';
-            settings.accountNumber = document.getElementById('setting-account-number').value.trim() || '4241801323';
-            settings.promptPayId = settings.accountNumber;
-            settings.giftWrapFee = Number(document.getElementById('setting-gift-fee').value || 0);
-            const newPin = document.getElementById('setting-cashier-pin')?.value.trim();
-            if (newPin) settings.cashierPin = newPin;
-            const newSecPhone = document.getElementById('setting-security-phone')?.value.trim();
-            if (newSecPhone !== undefined) settings.securityPhone = newSecPhone;
-            const newSecPin = document.getElementById('setting-security-pin')?.value.trim();
-            if (newSecPin) settings.securityPin = newSecPin;
+            settings.bankName = (document.getElementById('setting-bank-name')?.value || 'ธนาคารกรุงศรี').trim();
+            settings.accountName = (document.getElementById('setting-account-name')?.value || 'บจก.ทำมาหากิน2569').trim();
+            settings.accountNumber = (document.getElementById('setting-account-number')?.value || '4241801323').trim();
+            settings.giftWrapFee = Number(document.getElementById('setting-gift-fee')?.value ?? 30);
+            settings.cashierPin = (document.getElementById('setting-cashier-pin')?.value || '1234').trim();
+            settings.securityPhone = (document.getElementById('setting-security-phone')?.value || '').trim();
+            settings.securityPin = (document.getElementById('setting-security-pin')?.value || '9999').trim();
             saveJSON(KEYS.SETTINGS, settings);
             settingsUnlocked = false;
             applySettingsLockUI();
             syncGiftWrapText();
-            if (activeOrderId) renderActiveTicket();
-            showToast('บันทึกการตั้งค่าร้าน TUM-LAB เรียบร้อยและล็อกอีกครั้งแล้ว');
+            showToast('บันทึกการตั้งค่าร้านค้าเรียบร้อยแล้ว');
         }
+
+        function getCashPayable(total, mode) {
+            const n = Number(total || 0);
+            if (mode === 'floor') return Math.floor(n);
+            if (mode === 'round') return Math.round(n);
+            return Number(n.toFixed(2));
+        }
+
+        window.openCashModal = (orderId) => {
+            const o = allOrders.find(x => x.id === orderId);
+            if (!o) return;
+            cashTargetOrderId = o.id;
+            const qEl = document.getElementById('cash-modal-queue');
+            const tEl = document.getElementById('cash-modal-total');
+            const inEl = document.getElementById('cash-received-input');
+            if (qEl) qEl.textContent = o.queueNumber || '-';
+            if (tEl) tEl.textContent = formatMoney(o.totalPrice || 0);
+            if (inEl) inEl.value = '';
+            setCashRoundingMode('floor');
+            document.getElementById('cash-modal')?.classList.remove('hidden');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        };
 
         window.setCashRoundingMode = (mode) => {
             currentCashRoundingMode = mode;
@@ -3532,40 +3573,99 @@
         if (repMonthEl) repMonthEl.value = ymd.slice(0, 7);
         if (slipMonthEl) slipMonthEl.value = ymd.slice(0, 7);
         const SESSION_DURATION_SEC = 10 * 60;
+        const SESSION_LOCKED_KEY = 'tum_lab_session_locked_v1';
         let sessionRemainingSec = SESSION_DURATION_SEC;
         let sessionTimerInterval = null;
 
+        // พิกัดร้าน Tum Screen ลาดพร้าว 101 (รัศมีที่อนุญาตให้สแกน 150 เมตร)
+        const STORE_LAT = 13.7885;
+        const STORE_LNG = 100.6295;
+        const STORE_RADIUS_METERS = 150;
+
+        function calcDistanceMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371000;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        window.checkCustomerGeofence = () => {
+            const urlP = new URLSearchParams(window.location.search);
+            // ตรวจสอบพิกัดเฉพาะลูกค้าที่สแกน QR เข้ามา (?mode=customer)
+            if (urlP.get('mode') !== 'customer') return;
+            const modal = document.getElementById('geofence-blocked-modal');
+            const msgEl = document.getElementById('geofence-dist-msg');
+            if (!navigator.geolocation) {
+                if (msgEl) msgEl.textContent = 'เบราว์เซอร์ไม่รองรับการตรวจสอบตำแหน่ง กรุณาเปิด GPS เพื่อใช้งานภายในร้าน Tum Screen ลาดพร้าว 101';
+                modal?.classList.remove('hidden');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const dist = Math.round(calcDistanceMeters(pos.coords.latitude, pos.coords.longitude, STORE_LAT, STORE_LNG));
+                    if (dist > STORE_RADIUS_METERS) {
+                        if (msgEl) msgEl.innerHTML = `คุณอยู่ห่างจากร้าน <strong>Tum Screen ลาดพร้าว 101</strong> ประมาณ <strong>${dist.toLocaleString()} เมตร</strong><br>ไม่สามารถสแกนหรือสั่งซื้อจากระยะไกลได้`;
+                        modal?.classList.remove('hidden');
+                    } else {
+                        modal?.classList.add('hidden');
+                    }
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                },
+                () => {
+                    if (msgEl) msgEl.innerHTML = 'กรุณาอนุญาตการเข้าถึงตำแหน่ง (GPS) เพื่อยืนยันว่าคุณอยู่ที่ร้าน <strong>Tum Screen ลาดพร้าว 101</strong>';
+                    modal?.classList.remove('hidden');
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                },
+                { enableHighAccuracy: true, timeout: 8000 }
+            );
+        };
+
         function updateSessionTimerUI() {
             const textEl = document.getElementById('session-timer-text');
-            const badgeEl = document.getElementById('session-timer-badge');
-            if (!textEl || !badgeEl) return;
+            const pillEl = document.getElementById('floating-session-timer');
+            const custSec = document.getElementById('section-customer');
+            if (!textEl || !pillEl) return;
+
+            const showPill = custSec && !custSec.classList.contains('hidden');
+            pillEl.classList.toggle('hidden', !showPill);
+
             const mm = String(Math.floor(sessionRemainingSec / 60)).padStart(2, '0');
             const ss = String(sessionRemainingSec % 60).padStart(2, '0');
             textEl.textContent = `${mm}:${ss}`;
             if (sessionRemainingSec <= 120) {
-                badgeEl.className = 'inline-flex items-center gap-1.5 bg-red-500/20 text-red-300 border border-red-500/50 px-2.5 py-0.5 rounded-full text-xs font-bold font-display animate-pulse';
+                pillEl.className = 'fixed bottom-4 left-4 z-[95] px-3 py-1.5 rounded-full bg-red-600 text-white border border-red-400 shadow-xl flex items-center gap-1.5 text-xs font-bold font-display animate-pulse';
             } else {
-                badgeEl.className = 'inline-flex items-center gap-1.5 bg-zinc-800 text-zinc-200 border border-zinc-700 px-2.5 py-0.5 rounded-full text-xs font-bold font-display';
+                pillEl.className = 'fixed bottom-4 left-4 z-[95] px-3 py-1.5 rounded-full bg-brand-black/95 text-white border border-zinc-700 shadow-xl flex items-center gap-1.5 text-xs font-bold font-display backdrop-blur-sm';
             }
         }
 
         function startOrderSessionTimer() {
             clearInterval(sessionTimerInterval);
+            // ถ้าเคยหมดเวลาไปแล้ว จะไม่สามารถเข้าใช้งานได้อีกจนกว่าจะล้าง session / สแกนใหม่
+            if (localStorage.getItem(SESSION_LOCKED_KEY) === '1' && new URLSearchParams(window.location.search).get('mode') === 'customer') {
+                clearCustomerSessionData();
+                document.getElementById('session-expired-modal')?.classList.remove('hidden');
+                return;
+            }
             sessionRemainingSec = SESSION_DURATION_SEC;
             updateSessionTimerUI();
             sessionTimerInterval = setInterval(() => {
-                // นับถอยหลังเฉพาะตอนอยู่ในหน้าสั่งออเดอร์ลูกค้าเท่านั้น (ไม่นับในหน้าแคชเชียร์)
+                // นับถอยหลังเฉพาะตอนอยู่ในหน้าลูกค้าเท่านั้น (ไม่นับในหน้าแคชเชียร์)
                 const custSec = document.getElementById('section-customer');
+                updateSessionTimerUI();
                 if (!custSec || custSec.classList.contains('hidden')) return;
                 sessionRemainingSec -= 1;
                 if (sessionRemainingSec <= 0) {
                     sessionRemainingSec = 0;
                     clearInterval(sessionTimerInterval);
                     updateSessionTimerUI();
-                    // ล้างตะกร้า ข้อมูลที่กรอกค้าง และรายการบัตรคิวเดิมบนเครื่องนี้ทั้งหมด
+                    try { localStorage.setItem(SESSION_LOCKED_KEY, '1'); } catch {}
                     clearCustomerSessionData();
                     document.getElementById('session-expired-modal')?.classList.remove('hidden');
-                    lucide.createIcons();
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
                     return;
                 }
                 updateSessionTimerUI();
@@ -3610,7 +3710,7 @@
             clearCustomerSessionData();
             startNewOrder();
             startOrderSessionTimer();
-            showToast('เริ่มรอบสั่งออเดอร์ใหม่แล้ว (10 นาที)');
+        checkCustomerGeofence();
         };
 
         startOrderSessionTimer();
