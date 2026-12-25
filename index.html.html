@@ -279,9 +279,15 @@
                     <!-- Hero Banner -->
                     <div class="bg-brand-black text-white rounded-3xl p-5 sm:p-6 industrial-grid flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-zinc-800">
                         <div>
-                            <div class="inline-flex items-center gap-1.5 bg-brand-orange/20 text-brand-orange border border-brand-orange/40 px-2.5 py-0.5 rounded-full text-xs font-bold mb-2">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                                TUM-LAB สั่งง่ายภายในร้าน
+                            <div class="flex flex-wrap items-center gap-2 mb-2">
+                                <div class="inline-flex items-center gap-1.5 bg-brand-orange/20 text-brand-orange border border-brand-orange/40 px-2.5 py-0.5 rounded-full text-xs font-bold">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                    TUM-LAB สั่งง่ายภายในร้าน
+                                </div>
+                                <div id="session-timer-badge" class="inline-flex items-center gap-1.5 bg-zinc-800 text-zinc-200 border border-zinc-700 px-2.5 py-0.5 rounded-full text-xs font-bold font-display">
+                                    <i data-lucide="timer" class="w-3.5 h-3.5 text-brand-orange"></i>
+                                    <span>เวลาที่เหลือ: <strong id="session-timer-text">10:00</strong></span>
+                                </div>
                             </div>
                             <h1 class="text-xl sm:text-2xl font-extrabold">ออกแบบและเลือกสินค้าที่ชอบ</h1>
                             <p class="text-xs sm:text-sm text-zinc-400 mt-1">ซื้อเสื้อ/กระเป๋าของร้าน <strong class="text-emerald-400">รีดลายให้ฟรี!</strong> หรือซื้อเฉพาะแผ่นฟิล์มแยกได้</p>
@@ -1166,6 +1172,25 @@
                     <button type="button" onclick="closeModal('edit-cart-modal')" class="flex-1 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 font-bold text-sm">ยกเลิก</button>
                     <button type="button" onclick="saveEditCartItem()" class="flex-1 py-2.5 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-sm shadow">บันทึกการแก้ไข</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 9. Session Expired Modal (10-Minute Order Limit) -->
+    <div id="session-expired-modal" class="hidden fixed inset-0 z-[115] bg-black/85 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl text-center">
+            <div class="bg-brand-black text-white px-5 py-6 flex flex-col items-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl bg-red-500/20 border border-red-500/40 flex items-center justify-center text-red-400">
+                    <i data-lucide="timer-off" class="w-8 h-8"></i>
+                </div>
+                <h3 class="font-display font-black text-lg">หมดเวลาทำรายการ</h3>
+                <p class="text-xs text-zinc-400">เกินเวลาการใช้งาน 10 นาที ระบบได้ล้างตะกร้าสินค้าชั่วคราวเรียบร้อยแล้ว</p>
+            </div>
+            <div class="p-5 space-y-3">
+                <button type="button" onclick="resetOrderSession()" class="w-full py-3 rounded-2xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    เริ่มทำรายการใหม่ (10 นาที)
+                </button>
             </div>
         </div>
     </div>
@@ -2757,6 +2782,60 @@
         document.getElementById('report-date-input').value = ymd;
         document.getElementById('report-month-input').value = ymd.slice(0, 7);
         document.getElementById('slip-month-filter').value = ymd.slice(0, 7);
+
+        // ---------- 10-MINUTE ORDER SESSION TIMER ----------
+        const SESSION_DURATION_SEC = 10 * 60; // 10 นาที
+        let sessionRemainingSec = SESSION_DURATION_SEC;
+        let sessionTimerInterval = null;
+
+        function updateSessionTimerUI() {
+            const textEl = document.getElementById('session-timer-text');
+            const badgeEl = document.getElementById('session-timer-badge');
+            if (!textEl || !badgeEl) return;
+            const mm = String(Math.floor(sessionRemainingSec / 60)).padStart(2, '0');
+            const ss = String(sessionRemainingSec % 60).padStart(2, '0');
+            textEl.textContent = `${mm}:${ss}`;
+            if (sessionRemainingSec <= 120) {
+                badgeEl.className = 'inline-flex items-center gap-1.5 bg-red-500/20 text-red-300 border border-red-500/50 px-2.5 py-0.5 rounded-full text-xs font-bold font-display animate-pulse';
+            } else {
+                badgeEl.className = 'inline-flex items-center gap-1.5 bg-zinc-800 text-zinc-200 border border-zinc-700 px-2.5 py-0.5 rounded-full text-xs font-bold font-display';
+            }
+        }
+
+        function startOrderSessionTimer() {
+            clearInterval(sessionTimerInterval);
+            sessionRemainingSec = SESSION_DURATION_SEC;
+            updateSessionTimerUI();
+            sessionTimerInterval = setInterval(() => {
+                // นับถอยหลังเฉพาะตอนอยู่ในหน้าสั่งออเดอร์ลูกค้าเท่านั้น (ไม่นับในหน้าแคชเชียร์)
+                const custSec = document.getElementById('section-customer');
+                if (!custSec || custSec.classList.contains('hidden')) return;
+                sessionRemainingSec -= 1;
+                if (sessionRemainingSec <= 0) {
+                    sessionRemainingSec = 0;
+                    clearInterval(sessionTimerInterval);
+                    updateSessionTimerUI();
+                    // ล้างตะกร้าและเปิดหน้าต่างแจ้งหมดเวลา
+                    cart = [];
+                    filmPressService = false;
+                    mockupFilms = [];
+                    renderCart();
+                    document.getElementById('session-expired-modal')?.classList.remove('hidden');
+                    lucide.createIcons();
+                    return;
+                }
+                updateSessionTimerUI();
+            }, 1000);
+        }
+
+        window.resetOrderSession = () => {
+            closeModal('session-expired-modal');
+            startNewOrder();
+            startOrderSessionTimer();
+            showToast('เริ่มรอบสั่งออเดอร์ใหม่แล้ว (10 นาที)');
+        };
+
+        startOrderSessionTimer();
 
         const urlParams = new URLSearchParams(window.location.search);
         const startMode = urlParams.get('mode');
