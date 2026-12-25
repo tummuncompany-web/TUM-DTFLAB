@@ -1439,6 +1439,32 @@
             return Math.min(78, Math.max(12, pct));
         }
 
+        // แปลงชื่อสีสินค้าเป็นรหัสสีสำหรับแสดงบนรูป Mock-up
+        function getColorHex(colorName) {
+            const c = String(colorName || '').trim().toLowerCase();
+            if (c.includes('ดำ') || c.includes('black')) return '#18181b';
+            if (c.includes('ขาว') || c.includes('white')) return '#f8fafc';
+            if (c.includes('เทา') || c.includes('gray') || c.includes('grey')) return '#9ca3af';
+            if (c.includes('ครีม') || c.includes('cream') || c.includes('beige')) return '#f5f0e1';
+            if (c.includes('กรม') || c.includes('navy')) return '#1e3a5f';
+            if (c.includes('แดง') || c.includes('red')) return '#dc2626';
+            if (c.includes('ชมพู') || c.includes('pink')) return '#f472b6';
+            if (c.includes('ฟ้า') || c.includes('blue')) return '#3b82f6';
+            if (c.includes('เขียว') || c.includes('green')) return '#16a34a';
+            if (c.includes('เหลือง') || c.includes('yellow')) return '#facc15';
+            if (c.includes('ส้ม') || c.includes('orange')) return '#f97316';
+            if (c.includes('ม่วง') || c.includes('purple')) return '#9333ea';
+            if (c.includes('น้ำตาล') || c.includes('brown')) return '#92400e';
+            return '#e5e7eb';
+        }
+
+        // ปรับสัดส่วนขนาด Mock-up ตามไซส์ที่เลือก (S -> 2XL)
+        function getSizeScale(sizeName) {
+            const s = String(sizeName || '').trim().toUpperCase();
+            const map = { 'XS': 0.84, 'S': 0.88, 'M': 0.94, 'L': 1.0, 'XL': 1.06, '2XL': 1.12, '3XL': 1.16, 'FREE SIZE': 1.0 };
+            return map[s] || 1.0;
+        }
+
         window.openPreviewModal = () => {
             const des = getSelectedDesign();
             if (!des) return showToast('กรุณาเลือกลายฟิล์มก่อน');
@@ -1537,12 +1563,48 @@
             const prod = getSelectedProduct();
             const isFilm = temp.productId === 'film_only';
             const stage = document.getElementById('preview-stage');
-            const bgVisual = (!isFilm && prod.img && mockupSide === 'front')
-                ? `<img src="${prod.img}" class="absolute inset-0 w-full h-full object-contain p-4 pointer-events-none">`
-                : `<div class="absolute inset-0 flex flex-col items-center justify-center text-zinc-300 pointer-events-none">
-                    <i data-lucide="${isFilm ? 'square-dashed' : (prod.id === 'tshirt' ? 'shirt' : 'shopping-bag')}" class="w-64 h-64 stroke-[1.1]"></i>
-                    <span class="text-[11px] font-bold text-zinc-400 -mt-3">${mockupSide === 'back' ? 'ด้านหลัง (BACK)' : 'ด้านหน้า (FRONT)'}</span>
-                   </div>`;
+            const colorHex = getColorHex(temp.color);
+            const sizeScale = isFilm ? 1 : getSizeScale(temp.size);
+            const isDarkColor = ['#18181b', '#1e3a5f', '#92400e'].includes(colorHex);
+            const strokeColor = isDarkColor ? '#52525b' : '#cbd5e1';
+
+            // ปรับพื้นหลังและไอคอนตามสี + ไซซ์ที่ลูกค้าเลือก
+            stage.style.backgroundColor = (!isFilm && colorHex === '#f8fafc') ? '#f1f5f9' : '#fafafa';
+
+            let bgVisual = '';
+            if (!isFilm && prod.img && mockupSide === 'front') {
+                bgVisual = `<div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+                    <img src="${prod.img}" class="w-full h-full object-contain transition-transform duration-300" style="transform: scale(${sizeScale});">
+                </div>`;
+            } else if (isFilm) {
+                bgVisual = `<div class="absolute inset-0 flex flex-col items-center justify-center text-zinc-300 pointer-events-none">
+                    <i data-lucide="square-dashed" class="w-64 h-64 stroke-[1.1]"></i>
+                    <span class="text-[11px] font-bold text-zinc-400 -mt-3">พื้นที่วางฟิล์ม (${mockupSide === 'back' ? 'BACK' : 'FRONT'})</span>
+                </div>`;
+            } else if (prod.id === 'tote') {
+                bgVisual = `<div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <svg viewBox="0 0 240 280" class="w-[78%] h-[78%] transition-all duration-300 drop-shadow-md" style="transform: scale(${sizeScale});">
+                        <path d="M82 95 C82 32, 158 32, 158 95" fill="none" stroke="${strokeColor}" stroke-width="14" stroke-linecap="round"/>
+                        <path d="M82 95 C82 32, 158 32, 158 95" fill="none" stroke="${colorHex}" stroke-width="10" stroke-linecap="round"/>
+                        <path d="M44 95 L196 95 L208 256 C208 262 203 266 196 266 L44 266 C37 266 32 262 32 256 Z" fill="${colorHex}" stroke="${strokeColor}" stroke-width="3" stroke-linejoin="round"/>
+                    </svg>
+                    <span class="text-[10px] font-bold text-zinc-500 -mt-2 bg-white/85 px-2.5 py-0.5 rounded-full border border-zinc-200">${prod.name} • สี${temp.color} • ${temp.size} (${mockupSide === 'back' ? 'หลัง' : 'หน้า'})</span>
+                </div>`;
+            } else {
+                const isPolo = prod.id === 'polo';
+                const collarSvg = isPolo && mockupSide === 'front'
+                    ? `<path d="M96 42 L120 72 L144 42" fill="none" stroke="${strokeColor}" stroke-width="3"/><line x1="120" y1="72" x2="120" y2="108" stroke="${strokeColor}" stroke-width="3"/>`
+                    : (mockupSide === 'front'
+                        ? `<path d="M90 38 Q120 68 150 38" fill="none" stroke="${strokeColor}" stroke-width="3"/>`
+                        : `<path d="M90 38 Q120 48 150 38" fill="none" stroke="${strokeColor}" stroke-width="3"/>`);
+                bgVisual = `<div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <svg viewBox="0 0 240 260" class="w-[88%] h-[88%] transition-all duration-300 drop-shadow-md" style="transform: scale(${sizeScale});">
+                        <path d="M90 38 L52 54 L16 108 L48 128 L70 96 L70 236 L170 236 L170 96 L192 128 L224 108 L188 54 L150 38 Q120 56 90 38 Z" fill="${colorHex}" stroke="${strokeColor}" stroke-width="3" stroke-linejoin="round"/>
+                        ${collarSvg}
+                    </svg>
+                    <span class="text-[10px] font-bold text-zinc-500 -mt-2 bg-white/85 px-2.5 py-0.5 rounded-full border border-zinc-200">${prod.name} • สี${temp.color} • ${temp.size} (${mockupSide === 'back' ? 'หลัง' : 'หน้า'})</span>
+                </div>`;
+            }
 
             const sideFilms = mockupFilms.filter(f => f.side === mockupSide);
             const filmsHtml = sideFilms.map(f => {
