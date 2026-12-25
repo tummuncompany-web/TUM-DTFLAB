@@ -2523,20 +2523,27 @@
             const thMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
             const enMonths = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
             const oThM = thMonths[oMonth - 1];
+            const oThMNoDot = oThM.replace(/\./g, '');
             const oEnM = enMonths[oMonth - 1];
             const dPad = String(oDay).padStart(2, '0');
             const mPad = String(oMonth).padStart(2, '0');
             const lowerOcr = ocrText.toLowerCase();
+            // ลบช่องว่างและจุดออก เพื่อรองรับสลิปที่ OCR อ่านเป็น "26ธค2569" หรือ "26 ธ. ค. 2569" (เช่น MAKE by KBank)
+            const compactOcr = lowerOcr.replace(/[\s.]/g, '');
 
             const matchOrderDate =
-                // รูปแบบไทย เช่น 26 ธ.ค. 69 หรือ 26 ธ.ค. 2569
-                new RegExp(`\\b0?${oDay}\\s*${oThM.replace('.', '\\.?')}\\s*(?:${oYearBE}|${oYearBE2})\\b`, 'i').test(ocrText) ||
+                // รูปแบบไทยแบบยืดหยุ่น เช่น 26 ธ.ค. 2569, 26 ธ.ค. 69, 26 ธค 2569
+                compactOcr.includes(`${oDay}${oThMNoDot}${oYearBE}`) ||
+                compactOcr.includes(`${dPad}${oThMNoDot}${oYearBE}`) ||
+                compactOcr.includes(`${oDay}${oThMNoDot}${oYearBE2}`) ||
+                compactOcr.includes(`${dPad}${oThMNoDot}${oYearBE2}`) ||
+                compactOcr.includes(`${oDay}${oThMNoDot}`) ||
                 // รูปแบบอังกฤษ เช่น 26 Dec 2026 หรือ 26 Dec 69
-                new RegExp(`\\b0?${oDay}\\s*${oEnM}[a-z]*\\.?\\s*(?:${oYearAD}|${oYearAD2}|${oYearBE}|${oYearBE2})\\b`, 'i').test(lowerOcr) ||
+                new RegExp(`0?${oDay}\\s*${oEnM}[a-z]*\\.?\\s*(?:${oYearAD}|${oYearAD2}|${oYearBE}|${oYearBE2})`, 'i').test(lowerOcr) ||
                 // รูปแบบตัวเลข เช่น 26/12/2569, 26-12-2026, 26/12/69
-                new RegExp(`\\b0?${oDay}[/\\-.]0?${oMonth}[/\\-.](?:${oYearBE}|${oYearAD}|${oYearBE2}|${oYearAD2})\\b`).test(ocrText) ||
-                // fallback กรณี OCR ตกเครื่องหมาย
-                (ocrText.includes(`${dPad}/${mPad}`) || ocrText.includes(`${oDay}/${oMonth}`) || lowerOcr.includes(oThM) || lowerOcr.includes(oEnM));
+                new RegExp(`0?${oDay}[/\\-.]0?${oMonth}[/\\-.](?:${oYearBE}|${oYearAD}|${oYearBE2}|${oYearAD2})`).test(ocrText) ||
+                // fallback กรณี OCR อ่านเดือน/ปีได้แต่ตกบางตัวอักษร
+                (ocrText.includes(`${dPad}/${mPad}`) || ocrText.includes(`${oDay}/${oMonth}`) || (compactOcr.includes(oThMNoDot) && (compactOcr.includes(String(oYearBE)) || compactOcr.includes(oYearBE2))));
 
             // ตรวจเวลาโอน (HH:MM) เทียบกับเวลาปัจจุบันที่แนบสลิป ต้องห่างกันไม่เกิน 10 นาที
             let matchTimeWithin10Min = false;
