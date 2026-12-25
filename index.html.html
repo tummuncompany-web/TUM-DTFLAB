@@ -1284,6 +1284,53 @@
         let pendingSlipUpload = { orderId: null, dataUrl: '' };
         const lastKnownStatuses = {};
 
+        // จำหน้าล่าสุดที่เปิดอยู่ เพื่อให้เวลารีเฟรชหน้าจอยังกลับมาหน้าเดิม
+        const LAST_VIEW_KEY = 'tum_lab_last_view_v3';
+        const saveLastView = (mode, sub = '') => {
+            try {
+                const cur = loadJSON(LAST_VIEW_KEY, { mode: 'customer', cashierTab: 'orders', customerView: 'order' });
+                if (mode) cur.mode = mode;
+                if (mode === 'cashier' && sub) cur.cashierTab = sub;
+                if (mode === 'customer' && sub) cur.customerView = sub;
+                localStorage.setItem(LAST_VIEW_KEY, JSON.stringify(cur));
+            } catch {}
+        };
+
+        // บีบอัดรูปภาพอัตโนมัติก่อนบันทึก เพื่อไม่ให้เกินขนาด localStorage (5MB) และ Firestore (1MB)
+        function compressImageFile(file, maxDim = 640, quality = 0.72) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = reject;
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => resolve(reader.result);
+                    img.onload = () => {
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+                        try {
+                            resolve(canvas.toDataURL('image/jpeg', quality));
+                        } catch {
+                            resolve(reader.result);
+                        }
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // ---------- CORE HELPERS & MODE SWITCHER ----------
         const temp = {
             productId: products[0]?.id || 'tshirt',
             color: products[0]?.colors?.[0] || 'ขาว',
@@ -1291,21 +1338,23 @@
             qty: 1,
             giftWrap: false,
             designCat: 'ALL',
-            designId: designs[0]?.id || ''
+            designId: designs[0]?.id || null
         };
+        let editCartDesigns = [];
+        let mockupFilms = [];
+        let selectedMockupFilmId = null;
+        let mockupSide = 'front';
 
-        // ---------- COMMON UI & HELPERS ----------
-        const formatMoney = (n) => `฿${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const formatMoney = (n) => `฿${Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-        let toastTimer = null;
-        window.showToast = (msg) => {
-            const el = document.getElementById('toast');
+        const showToast = (msg) => {
+            const toast = document.getElementById('toast');
             const msgEl = document.getElementById('toast-msg');
-            if (!el || !msgEl) return;
+            if (!toast || !msgEl) return;
             msgEl.textContent = msg;
-            el.classList.remove('hidden');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+            toast.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
         };
 
         window.closeModal = (id) => {
@@ -1313,99 +1362,58 @@
             if (el) el.classList.add('hidden');
         };
 
-        window.checkDailyQueueReset = (saveNow = false) => {
-            const today = getTodayYMD();
-            if (lastQueueResetDate !== today) {
-                lastQueueResetDate = today;
-                queueCounter = 0;
-                lastQueueResetAt = new Date().setHours(0, 0, 0, 0);
-                if (saveNow) {
-                    saveJSON(KEYS.COUNTER, queueCounter);
-                    try {
-                        localStorage.setItem(KEYS.LAST_RESET_DATE, lastQueueResetDate);
-                        localStorage.setItem(KEYS.LAST_RESET_AT, String(lastQueueResetAt));
-                    } catch {}
-                }
-            }
-        };
-
-        window.playStatusSound = (type) => {
-            try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                const ctx = new AudioCtx();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.type = 'sine';
-                osc.frequency.value = type === 'ready' ? 880 : (type === 'order' ? 660 : 520);
-                gain.gain.setValueAtTime(0.08, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-                osc.start();
-                osc.stop(ctx.currentTime + 0.25);
-            } catch {}
-        };
-
-        window.makeMockSlipSvg = (amountText, refText, bgColor = '#fffbeb', accent = '#F97316') => {
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="420" viewBox="0 0 320 420">
-                <rect width="320" height="420" rx="20" fill="${bgColor}" stroke="${accent}" stroke-width="4"/>
-                <text x="160" y="70" font-family="sans-serif" font-size="22" font-weight="bold" text-anchor="middle" fill="#111111">TUM-LAB SLIP</text>
-                <text x="160" y="130" font-family="sans-serif" font-size="14" text-anchor="middle" fill="#52525b">ยอดโอน</text>
-                <text x="160" y="180" font-family="sans-serif" font-size="34" font-weight="bold" text-anchor="middle" fill="${accent}">${amountText}</text>
-                <line x1="40" y1="220" x2="280" y2="220" stroke="#d4d4d8" stroke-dasharray="6 4"/>
-                <text x="160" y="265" font-family="monospace" font-size="14" text-anchor="middle" fill="#3f3f46">Ref: ${refText}</text>
-                <text x="160" y="340" font-family="sans-serif" font-size="12" text-anchor="middle" fill="#71717a">บันทึกภาพสลิปตัวอย่าง</text>
-            </svg>`;
-            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-        };
-
-        window.slipStatusBadgeHTML = (status) => {
-            const map = {
-                verified: '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">ตรงยอด</span>',
-                mismatch: '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700">ยอดไม่ตรง</span>',
-                pending_review: '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">รอตรวจ</span>',
-                duplicate: '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-zinc-200 text-zinc-800">สลิปซ้ำ/ปฏิเสธ</span>'
-            };
-            return map[status] || map.pending_review;
+        window.handleLogoClick = () => {
+            switchMode('customer');
+            startNewOrder();
         };
 
         window.switchMode = (mode) => {
+            const custSec = document.getElementById('section-customer');
+            const cashSec = document.getElementById('section-cashier');
+            const tabCust = document.getElementById('tab-customer');
+            const tabCash = document.getElementById('tab-cashier');
+            if (!custSec || !cashSec) return;
+
             if (mode === 'cashier' && !isCashierAuthed) {
-                const err = document.getElementById('cashier-login-error');
-                if (err) err.classList.add('hidden');
-                const pin = document.getElementById('cashier-pin-input');
-                if (pin) pin.value = '';
-                document.getElementById('cashier-login-modal').classList.remove('hidden');
-                lucide.createIcons();
-                setTimeout(() => pin?.focus(), 100);
+                const loginModal = document.getElementById('cashier-login-modal');
+                if (loginModal) {
+                    document.getElementById('cashier-login-error')?.classList.add('hidden');
+                    const pinInput = document.getElementById('cashier-pin-input');
+                    if (pinInput) { pinInput.value = ''; setTimeout(() => pinInput.focus(), 80); }
+                    loginModal.classList.remove('hidden');
+                }
+                if (typeof lucide !== 'undefined') lucide.createIcons();
                 return;
             }
-            const isCust = mode === 'customer';
-            document.getElementById('section-customer').classList.toggle('hidden', !isCust);
-            document.getElementById('section-cashier').classList.toggle('hidden', isCust);
-            document.getElementById('tab-customer').className = isCust
-                ? 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-orange text-white transition flex items-center gap-1'
-                : 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition flex items-center gap-1';
-            document.getElementById('tab-cashier').className = !isCust
-                ? 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-orange text-white transition flex items-center gap-1'
-                : 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition flex items-center gap-1';
-            if (!isCust) {
+
+            const isCustomer = mode === 'customer';
+            custSec.classList.toggle('hidden', !isCustomer);
+            cashSec.classList.toggle('hidden', isCustomer);
+            if (tabCust && tabCash) {
+                tabCust.className = isCustomer
+                    ? 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-orange text-white transition flex items-center gap-1'
+                    : 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition flex items-center gap-1';
+                tabCash.className = !isCustomer
+                    ? 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-orange text-white transition flex items-center gap-1'
+                    : 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition flex items-center gap-1';
+            }
+            saveLastView(mode);
+            if (!isCustomer) {
                 renderCashierOrders();
                 updateSlipAlertBadge();
             }
-            lucide.createIcons();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         };
 
         window.submitCashierLogin = () => {
-            const input = document.getElementById('cashier-pin-input')?.value.trim() || '';
+            const pin = (document.getElementById('cashier-pin-input')?.value || '').trim();
             const expected = String(settings.cashierPin || '1234');
-            if (input === expected) {
+            if (pin === expected) {
                 isCashierAuthed = true;
-                sessionStorage.setItem('tum_lab_cashier_authed', '1');
+                try { sessionStorage.setItem('tum_lab_cashier_authed', '1'); } catch {}
                 closeModal('cashier-login-modal');
                 switchMode('cashier');
-                showToast('เข้าสู่ระบบแคชเชียร์สำเร็จ');
+                showToast('เข้าสู่ระบบแคชเชียร์เรียบร้อย');
             } else {
                 document.getElementById('cashier-login-error')?.classList.remove('hidden');
             }
@@ -1413,489 +1421,214 @@
 
         window.logoutCashier = () => {
             isCashierAuthed = false;
-            sessionStorage.removeItem('tum_lab_cashier_authed');
+            try { sessionStorage.removeItem('tum_lab_cashier_authed'); } catch {}
             switchMode('customer');
             showToast('ออกจากระบบแคชเชียร์แล้ว');
         };
-        window.handleLogoClick = () => {
-            if (!document.getElementById('section-customer').classList.contains('hidden')) {
-                startNewOrder();
-            } else {
-                switchMode('customer');
-                startNewOrder();
+
+        function checkDailyQueueReset(autoReset = false) {
+            const today = getTodayYMD();
+            if (autoReset && lastQueueResetDate !== today) {
+                queueCounter = 0;
+                lastQueueResetDate = today;
+                lastQueueResetAt = Date.now();
+                saveJSON(KEYS.COUNTER, queueCounter);
+                try {
+                    localStorage.setItem(KEYS.LAST_RESET_DATE, lastQueueResetDate);
+                    localStorage.setItem(KEYS.LAST_RESET_AT, String(lastQueueResetAt));
+                } catch {}
             }
-        };
-
-        // ---------- INTERACTIVE MULTI-FILM MOCK-UP ----------
-        let mockupSide = 'front';
-        let mockupFilms = []; // [{ id, designId, side, x, y }] (ขนาดยึดตามความกว้างจริงของฟิล์มเท่านั้น)
-        let selectedMockupFilmId = null;
-        let dragState = null;
-
-        function getRealFilmWidthPct(des, prod, isFilm) {
-            if (!des) return 30;
-            const maxW = isFilm ? 45 : (Number(prod?.maxW) || 36);
-            const pct = (Number(des.width || 20) / maxW) * 72;
-            return Math.min(78, Math.max(12, pct));
         }
 
-        // แปลงชื่อสีสินค้าเป็นรหัสสีสำหรับแสดงบนรูป Mock-up
-        function getColorHex(colorName) {
-            const c = String(colorName || '').trim().toLowerCase();
-            if (c.includes('ดำ') || c.includes('black')) return '#18181b';
-            if (c.includes('ขาว') || c.includes('white')) return '#f8fafc';
-            if (c.includes('เทา') || c.includes('gray') || c.includes('grey')) return '#9ca3af';
-            if (c.includes('ครีม') || c.includes('cream') || c.includes('beige')) return '#f5f0e1';
-            if (c.includes('กรม') || c.includes('navy')) return '#1e3a5f';
-            if (c.includes('แดง') || c.includes('red')) return '#dc2626';
-            if (c.includes('ชมพู') || c.includes('pink')) return '#f472b6';
-            if (c.includes('ฟ้า') || c.includes('blue')) return '#3b82f6';
-            if (c.includes('เขียว') || c.includes('green')) return '#16a34a';
-            if (c.includes('เหลือง') || c.includes('yellow')) return '#facc15';
-            if (c.includes('ส้ม') || c.includes('orange')) return '#f97316';
-            if (c.includes('ม่วง') || c.includes('purple')) return '#9333ea';
-            if (c.includes('น้ำตาล') || c.includes('brown')) return '#92400e';
-            return '#e5e7eb';
+        function syncGiftWrapText() {
+            const el = document.getElementById('gift-wrap-price-text');
+            if (el) {
+                const fee = Number(settings.giftWrapFee || 30);
+                el.textContent = `+฿${fee * temp.qty} (฿${fee} × ${temp.qty} ชิ้น)`;
+            }
         }
 
-        // ปรับสัดส่วนขนาด Mock-up ตามไซส์ที่เลือก (S -> 2XL)
-        function getSizeScale(sizeName) {
-            const s = String(sizeName || '').trim().toUpperCase();
-            const map = { 'XS': 0.84, 'S': 0.88, 'M': 0.94, 'L': 1.0, 'XL': 1.06, '2XL': 1.12, '3XL': 1.16, 'FREE SIZE': 1.0 };
-            return map[s] || 1.0;
-        }
-
-        window.openPreviewModal = () => {
-            const des = getSelectedDesign();
-            if (!des) return showToast('กรุณาเลือกลายฟิล์มก่อน');
-            const searchEl = document.getElementById('mockup-search-design-input');
-            if (searchEl) searchEl.value = '';
-            renderMockupDesignSearch();
-            if (mockupFilms.length === 0) {
-                mockupSide = 'front';
-                const fid = 'mf-' + Date.now();
-                mockupFilms = [{ id: fid, designId: des.id, side: 'front', x: 50, y: 42 }];
-                selectedMockupFilmId = fid;
-            }
-            setMockupSide(mockupSide);
-            document.getElementById('preview-modal').classList.remove('hidden');
-            lucide.createIcons();
-        };
-
-        window.renderMockupDesignSearch = () => {
-            const q = (document.getElementById('mockup-search-design-input')?.value || '').trim().toLowerCase();
-            const container = document.getElementById('mockup-search-results');
-            if (!container) return;
-            const matches = designs.filter(d =>
-                !q ||
-                (d.code || '').toLowerCase().includes(q) ||
-                (d.cat || '').toLowerCase().includes(q)
-            );
-            if (matches.length === 0) {
-                container.innerHTML = `<div class="text-[11px] text-zinc-400 text-center py-2">ไม่พบลายฟิล์มที่ค้นหา</div>`;
-                return;
-            }
-            container.innerHTML = matches.map(d => `
-                <div class="flex items-center justify-between gap-2 p-1.5 rounded-xl bg-white border border-zinc-200 hover:border-brand-orange transition">
-                    <div class="flex items-center gap-2 min-w-0">
-                        ${d.img
-                            ? `<img src="${d.img}" class="w-8 h-8 object-contain rounded-lg bg-zinc-50 shrink-0">`
-                            : `<div class="w-8 h-8 rounded-lg flex items-center justify-center text-white font-display font-black text-[9px] shrink-0" style="background:${d.color || '#F97316'}">${(d.code || '').slice(0, 3)}</div>`}
-                        <div class="min-w-0">
-                            <div class="text-xs font-bold text-brand-black truncate">${d.code}</div>
-                            <div class="text-[10px] text-zinc-500">${d.width}×${d.height} ซม. • ฿${d.price}</div>
-                        </div>
-                    </div>
-                    <button type="button" onclick="addFilmToMockup('${d.id}')" class="px-2.5 py-1 rounded-lg bg-brand-orange hover:bg-brand-orangeHover text-white text-[11px] font-bold shrink-0">+ วาง</button>
-                </div>
-            `).join('');
-        };
-
-        window.setMockupSide = (side) => {
-            mockupSide = side;
-            const fb = document.getElementById('mockup-side-front');
-            const bb = document.getElementById('mockup-side-back');
-            if (fb && bb) {
-                fb.className = side === 'front' ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-black text-white' : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600';
-                bb.className = side === 'back' ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-black text-white' : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600';
-            }
-            renderMockupStage();
-        };
-
-        window.addFilmToMockup = (did) => {
-            if (!did) return;
-            const fid = 'mf-' + Date.now() + Math.random().toString(36).slice(2, 5);
-            const offset = (mockupFilms.filter(f => f.side === mockupSide).length % 4) * 6;
-            mockupFilms.push({ id: fid, designId: did, side: mockupSide, x: Math.min(72, 50 + offset), y: Math.min(68, 42 + offset) });
-            selectedMockupFilmId = fid;
-            renderMockupStage();
-        };
-
-        window.selectMockupFilm = (id) => {
-            selectedMockupFilmId = id;
-            const f = mockupFilms.find(x => x.id === id);
-            if (f && f.side !== mockupSide) setMockupSide(f.side);
-            else renderMockupStage();
-        };
-
-        window.removeMockupFilm = (id) => {
-            mockupFilms = mockupFilms.filter(x => x.id !== id);
-            if (selectedMockupFilmId === id) selectedMockupFilmId = mockupFilms[0]?.id || null;
-            renderMockupStage();
-        };
-
-        window.clearMockupFilms = () => {
-            mockupFilms = [];
-            selectedMockupFilmId = null;
-            renderMockupStage();
-        };
-
-        window.snapSelectedFilm = (preset) => {
-            const f = mockupFilms.find(x => x.id === selectedMockupFilmId);
-            if (!f) return showToast('กรุณาคลิกเลือกฟิล์มบนเสื้อก่อน');
-            if (preset === 'left') { f.side = 'front'; f.x = 64; f.y = 33; setMockupSide('front'); }
-            else if (preset === 'right') { f.side = 'front'; f.x = 36; f.y = 33; setMockupSide('front'); }
-            else if (preset === 'center') { f.side = 'front'; f.x = 50; f.y = 43; setMockupSide('front'); }
-            else if (preset === 'back') { f.side = 'back'; f.x = 50; f.y = 40; setMockupSide('back'); }
-        };
-
-        function renderMockupStage() {
-            const prod = getSelectedProduct();
-            const isFilm = temp.productId === 'film_only';
-            const stage = document.getElementById('preview-stage');
-            const colorHex = getColorHex(temp.color);
-            const sizeScale = isFilm ? 1 : getSizeScale(temp.size);
-            const isDarkColor = ['#18181b', '#1e3a5f', '#92400e'].includes(colorHex);
-            const strokeColor = isDarkColor ? '#52525b' : '#cbd5e1';
-            const activeImg = (!isFilm && prod.colorImgs && prod.colorImgs[temp.color]) ? prod.colorImgs[temp.color] : prod.img;
-            const sizeSpecText = (!isFilm && prod.sizeSpecs && prod.sizeSpecs[temp.size]) ? ` (${prod.sizeSpecs[temp.size]})` : '';
-
-            // ปรับพื้นหลังและไอคอนตามสี + ไซซ์ที่ลูกค้าเลือก
-            stage.style.backgroundColor = (!isFilm && colorHex === '#f8fafc') ? '#f1f5f9' : '#fafafa';
-
-            let bgVisual = '';
-            if (!isFilm && activeImg && mockupSide === 'front') {
-                bgVisual = `<div class="absolute inset-0 flex flex-col items-center justify-center p-4 pointer-events-none">
-                    <img src="${activeImg}" class="w-full h-full object-contain transition-transform duration-300" style="transform: scale(${sizeScale});">
-                    <span class="text-[10px] font-bold text-zinc-600 mt-1 bg-white/90 px-2.5 py-0.5 rounded-full border border-zinc-200">${prod.name} • สี${temp.color} • ${temp.size}${sizeSpecText} (${mockupSide === 'back' ? 'หลัง' : 'หน้า'})</span>
-                </div>`;
-            } else if (isFilm) {
-                bgVisual = `<div class="absolute inset-0 flex flex-col items-center justify-center text-zinc-300 pointer-events-none">
-                    <i data-lucide="square-dashed" class="w-64 h-64 stroke-[1.1]"></i>
-                    <span class="text-[11px] font-bold text-zinc-400 -mt-3">พื้นที่วางฟิล์ม (${mockupSide === 'back' ? 'BACK' : 'FRONT'})</span>
-                </div>`;
-            } else if (prod.id === 'tote') {
-                bgVisual = `<div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <svg viewBox="0 0 240 280" class="w-[78%] h-[78%] transition-all duration-300 drop-shadow-md" style="transform: scale(${sizeScale});">
-                        <path d="M82 95 C82 32, 158 32, 158 95" fill="none" stroke="${strokeColor}" stroke-width="14" stroke-linecap="round"/>
-                        <path d="M82 95 C82 32, 158 32, 158 95" fill="none" stroke="${colorHex}" stroke-width="10" stroke-linecap="round"/>
-                        <path d="M44 95 L196 95 L208 256 C208 262 203 266 196 266 L44 266 C37 266 32 262 32 256 Z" fill="${colorHex}" stroke="${strokeColor}" stroke-width="3" stroke-linejoin="round"/>
-                    </svg>
-                    <span class="text-[10px] font-bold text-zinc-500 -mt-2 bg-white/85 px-2.5 py-0.5 rounded-full border border-zinc-200">${prod.name} • สี${temp.color} • ${temp.size}${sizeSpecText} (${mockupSide === 'back' ? 'หลัง' : 'หน้า'})</span>
-                </div>`;
-            } else {
-                const isPolo = prod.id === 'polo';
-                const collarSvg = isPolo && mockupSide === 'front'
-                    ? `<path d="M96 42 L120 72 L144 42" fill="none" stroke="${strokeColor}" stroke-width="3"/><line x1="120" y1="72" x2="120" y2="108" stroke="${strokeColor}" stroke-width="3"/>`
-                    : (mockupSide === 'front'
-                        ? `<path d="M90 38 Q120 68 150 38" fill="none" stroke="${strokeColor}" stroke-width="3"/>`
-                        : `<path d="M90 38 Q120 48 150 38" fill="none" stroke="${strokeColor}" stroke-width="3"/>`);
-                bgVisual = `<div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <svg viewBox="0 0 240 260" class="w-[88%] h-[88%] transition-all duration-300 drop-shadow-md" style="transform: scale(${sizeScale});">
-                        <path d="M90 38 L52 54 L16 108 L48 128 L70 96 L70 236 L170 236 L170 96 L192 128 L224 108 L188 54 L150 38 Q120 56 90 38 Z" fill="${colorHex}" stroke="${strokeColor}" stroke-width="3" stroke-linejoin="round"/>
-                        ${collarSvg}
-                    </svg>
-                    <span class="text-[10px] font-bold text-zinc-500 -mt-2 bg-white/85 px-2.5 py-0.5 rounded-full border border-zinc-200">${prod.name} • สี${temp.color} • ${temp.size}${sizeSpecText} (${mockupSide === 'back' ? 'หลัง' : 'หน้า'})</span>
-                </div>`;
-            }
-
-            const sideFilms = mockupFilms.filter(f => f.side === mockupSide);
-            const filmsHtml = sideFilms.map(f => {
-                const des = designs.find(d => d.id === f.designId);
-                if (!des) return '';
-                const isSel = f.id === selectedMockupFilmId;
-                const realWidthPct = getRealFilmWidthPct(des, prod, isFilm);
-                const visual = des.img
-                    ? `<img src="${des.img}" class="w-full h-auto object-contain rounded pointer-events-none">`
-                    : `<div class="w-full rounded flex items-center justify-center text-white font-display font-black text-xs shadow pointer-events-none" style="background:${des.color || '#F97316'}; aspect-ratio: ${des.width || 20} / ${des.height || 24};">${des.code}</div>`;
-                return `<div data-fid="${f.id}" onmousedown="startMockupDrag(event,'${f.id}')" ontouchstart="startMockupDrag(event,'${f.id}')" class="mockup-item absolute -translate-x-1/2 -translate-y-1/2 p-1 rounded-lg transition-shadow ${isSel ? 'z-20 border-2 border-dashed border-brand-orange bg-white/85 shadow-lg' : 'z-10 border border-dashed border-zinc-400/70 bg-white/60'}" style="left:${f.x}%; top:${f.y}%; width:${realWidthPct}%;">
-                    ${visual}
-                    <div class="text-[9px] text-center font-bold bg-brand-black text-white rounded px-1 mt-0.5 truncate pointer-events-none">${des.code} (${des.width}×${des.height} ซม.)</div>
-                </div>`;
-            }).join('');
-
-            stage.innerHTML = bgVisual + filmsHtml;
-            document.getElementById('mockup-layer-count').textContent = mockupFilms.length;
-            document.getElementById('mockup-layers-list').innerHTML = mockupFilms.map(f => {
-                const des = designs.find(d => d.id === f.designId);
-                const isSel = f.id === selectedMockupFilmId;
-                return `<div onclick="selectMockupFilm('${f.id}')" class="p-2.5 rounded-xl border text-xs cursor-pointer transition ${isSel ? 'border-brand-orange bg-orange-50' : 'border-zinc-200 bg-white'}">
-                    <div class="flex items-center justify-between gap-1">
-                        <span class="font-bold truncate">${des?.code || '-'} <span class="text-[10px] text-zinc-500">(${f.side === 'front' ? 'หน้า' : 'หลัง'})</span></span>
-                        <button type="button" onclick="event.stopPropagation(); removeMockupFilm('${f.id}')" class="text-red-500 hover:text-red-700 font-bold px-1">×</button>
-                    </div>
-                    <div class="text-[10px] font-semibold text-zinc-500 mt-1 flex items-center gap-1">
-                        <i data-lucide="lock" class="w-3 h-3 text-brand-orange"></i>
-                        ขนาดจริงล็อกไว้: ${des?.width || 0} × ${des?.height || 0} ซม.
-                    </div>
-                </div>`;
-            }).join('') || `<div class="text-[11px] text-zinc-400 text-center py-3">ยังไม่มีลายบนเสื้อ กด "+ วาง" ด้านบน</div>`;
-
-            document.getElementById('preview-details').innerHTML = `<strong>สินค้า:</strong> ${prod.name} ${isFilm ? '' : `(${temp.color} / ${temp.size}${sizeSpecText})`} • <strong>จำนวนฟิล์ม:</strong> ${mockupFilms.length} ชิ้น • <span class="text-brand-orange font-bold">ล็อกขนาดตามฟิล์มจริง</span>`;
-            lucide.createIcons();
-        }
-
-        window.startMockupDrag = (e, fid) => {
-            e.preventDefault();
-            selectedMockupFilmId = fid;
-            const stage = document.getElementById('preview-stage');
-            const rect = stage.getBoundingClientRect();
-            const pt = e.touches ? e.touches[0] : e;
-            dragState = { fid, rect };
-            const onMove = (ev) => {
-                if (!dragState) return;
-                const p = ev.touches ? ev.touches[0] : ev;
-                const f = mockupFilms.find(x => x.id === dragState.fid);
-                if (!f) return;
-                f.x = Math.min(90, Math.max(10, ((p.clientX - dragState.rect.left) / dragState.rect.width) * 100));
-                f.y = Math.min(90, Math.max(10, ((p.clientY - dragState.rect.top) / dragState.rect.height) * 100));
-                const el = stage.querySelector(`[data-fid="${f.id}"]`);
-                if (el) { el.style.left = f.x + '%'; el.style.top = f.y + '%'; }
-            };
-            const onEnd = () => {
-                dragState = null;
-                window.removeEventListener('mousemove', onMove);
-                window.removeEventListener('mouseup', onEnd);
-                window.removeEventListener('touchmove', onMove);
-                window.removeEventListener('touchend', onEnd);
-                renderMockupStage();
-            };
-            window.addEventListener('mousemove', onMove);
-            window.addEventListener('mouseup', onEnd);
-            window.addEventListener('touchmove', onMove, { passive: false });
-            window.addEventListener('touchend', onEnd);
-        };
-
-        window.addMockupToCart = () => {
-            if (mockupFilms.length === 0) return addTempToCart();
-            const prod = getSelectedProduct();
-            const isFilm = temp.productId === 'film_only';
-            const filmEntries = mockupFilms.map(f => {
-                const d = designs.find(x => x.id === f.designId);
-                return {
-                    designId: f.designId,
-                    designCode: d?.code || '?',
-                    side: f.side || 'front',
-                    price: Number(d?.price || 0)
-                };
-            });
-            const totalDesignPrice = filmEntries.reduce((s, fe) => s + fe.price, 0);
-            const codeSummary = filmEntries.map(fe => `${fe.designCode}(${fe.side === 'front' ? 'หน้า' : 'หลัง'})`).join(' + ');
-            cart.push({
-                id: 'ci-' + Date.now() + Math.random().toString(36).slice(2, 5),
-                productId: prod.id, productName: prod.name, isFilmOnly: isFilm,
-                color: isFilm ? '-' : temp.color, size: isFilm ? 'ตามขนาดฟิล์ม' : temp.size,
-                designCode: codeSummary,
-                designsList: filmEntries,
-                qty: temp.qty,
-                price: (isFilm ? 0 : Number(prod.price || 0)) + totalDesignPrice,
-                giftWrap: !isFilm && temp.giftWrap, giftWrapFee: Number(settings.giftWrapFee || 0)
-            });
-            showToast(`เพิ่มชุด Mock-up (${mockupFilms.length} ลาย) ลงตะกร้าแล้ว`);
-            renderCart();
-            closeModal('preview-modal');
-        };
-
-        // ---------- ORDER BUILDER HELPERS ----------
-        function getSelectedProduct() {
-            if (temp.productId === 'film_only') {
-                return { id: 'film_only', name: 'ซื้อเฉพาะฟิล์ม/ลาย', price: 0, colors: [], sizes: [], img: '', maxW: 36, maxH: 48 };
-            }
-            return products.find(p => p.id === temp.productId) || products[0];
-        }
-        function getSelectedDesign() {
-            return designs.find(d => d.id === temp.designId) || designs[0] || null;
-        }
         function updateSlipAlertBadge() {
-            const alertCount = slipAudits.filter(s => s.status === 'mismatch' || s.status === 'pending_review').length;
             const badge = document.getElementById('slip-alert-badge');
             if (!badge) return;
+            const alertCount = slipAudits.filter(s => s.status === 'mismatch' || s.status === 'pending_review' || s.status === 'duplicate').length;
             badge.textContent = alertCount;
             badge.classList.toggle('hidden', alertCount === 0);
         }
-        function syncGiftWrapText() {
-            const fee = Number(settings.giftWrapFee || 0);
-            const el = document.getElementById('gift-wrap-price-text');
-            if (el) el.textContent = `+${formatMoney(fee * temp.qty)} (฿${fee} × ${temp.qty} ชิ้น)`;
+
+        function slipStatusBadgeHTML(status) {
+            if (status === 'verified') return '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">ตรงยอด</span>';
+            if (status === 'mismatch') return '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold text-[11px]">ยอดไม่ตรง</span>';
+            if (status === 'duplicate') return '<span class="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-800 font-bold text-[11px]">ซ้ำ/ปฏิเสธ</span>';
+            return '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">รอตรวจ</span>';
         }
-        function updateTempPrice() {
-            const prod = getSelectedProduct();
-            const des = getSelectedDesign();
-            const isFilm = temp.productId === 'film_only';
-            const basePrice = isFilm ? 0 : Number(prod.price || 0);
-            const designPrice = des ? Number(des.price || 0) : 0;
-            const giftFee = (!isFilm && temp.giftWrap) ? Number(settings.giftWrapFee || 0) : 0;
-            const total = (basePrice + designPrice + giftFee) * temp.qty;
-            const priceEl = document.getElementById('temp-total-price');
-            if (priceEl) priceEl.textContent = formatMoney(total);
-            const sumEl = document.getElementById('temp-summary-text');
-            if (sumEl) {
-                sumEl.textContent = `${prod.name}${isFilm ? '' : ` (${temp.color}/${temp.size})`} • ลาย ${des ? des.code : '-'} × ${temp.qty}${(!isFilm && temp.giftWrap) ? ' • ห่อของขวัญ' : ''}`;
-            }
+
+        function makeMockSlipSvg(amountText, refText, bg = '#fffbeb', accent = '#F97316') {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320" viewBox="0 0 240 320"><rect width="240" height="320" rx="16" fill="${bg}" stroke="${accent}" stroke-width="4"/><text x="120" y="56" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="16" fill="#111">TUM-LAB SLIP</text><text x="120" y="140" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="22" fill="${accent}">${amountText}</text><text x="120" y="185" text-anchor="middle" font-family="monospace" font-size="12" fill="#555">${refText}</text></svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
         }
-        window.selectProduct = (id) => {
-            temp.productId = id;
-            if (id !== 'film_only') {
-                const p = products.find(x => x.id === id) || products[0];
-                if (p) {
-                    if (!p.colors.includes(temp.color)) temp.color = p.colors[0] || '';
-                    if (!p.sizes.includes(temp.size)) temp.size = p.sizes[0] || '';
-                }
+
+        function playStatusSound() {}
+
+        function getColorHex(colorName) {
+            const map = { 'ขาว': '#ffffff', 'ดำ': '#18181b', 'เทา': '#9ca3af', 'ครีม': '#fef3c7', 'กรม': '#1e3a8a', 'แดง': '#dc2626', 'ส้ม': '#f97316', 'ฟ้า': '#38bdf8', 'เขียว': '#10b981' };
+            return map[colorName] || '#e4e4e7';
+        }
+
+        function parseCartItemDesigns(it) {
+            if (Array.isArray(it.designsList) && it.designsList.length > 0) return it.designsList.map(fe => ({ ...fe }));
+            return [{ designId: it.designId || '__KEEP__', designCode: it.designCode || 'DTF', side: 'front', price: 0 }];
+        }
+
+        window.renderBuilder = () => {
+            const prodGrid = document.getElementById('product-grid');
+            if (!prodGrid) return;
+            const filmOnlyCard = `
+                <button type="button" onclick="selectProduct('__FILM__')" class="p-3 rounded-2xl border-2 text-left transition ${temp.productId === '__FILM__' ? 'border-brand-orange bg-orange-50' : 'border-zinc-200 bg-zinc-50 hover:border-zinc-300'}">
+                    <div class="w-full h-20 rounded-xl bg-brand-black text-white flex flex-col items-center justify-center mb-2">
+                        <i data-lucide="layers" class="w-6 h-6 text-brand-orange"></i>
+                        <span class="text-[10px] font-bold mt-1">เฉพาะฟิล์ม</span>
+                    </div>
+                    <div class="text-xs font-extrabold leading-tight">ซื้อเฉพาะแผ่นฟิล์ม</div>
+                    <div class="text-[11px] font-bold text-brand-orange mt-0.5">฿0 (คิดตามลาย)</div>
+                </button>`;
+            prodGrid.innerHTML = products.map(p => {
+                const thumb = (p.colorImgs && p.colorImgs[temp.color] && temp.productId === p.id) ? p.colorImgs[temp.color] : (p.img || '');
+                return `
+                <button type="button" onclick="selectProduct('${p.id}')" class="p-3 rounded-2xl border-2 text-left transition ${temp.productId === p.id ? 'border-brand-orange bg-orange-50' : 'border-zinc-200 bg-white hover:border-zinc-300'}">
+                    <div class="w-full h-20 rounded-xl bg-zinc-100 flex items-center justify-center overflow-hidden mb-2 border border-zinc-200">
+                        ${thumb ? `<img src="${thumb}" class="w-full h-full object-contain">` : `<i data-lucide="shirt" class="w-7 h-7 text-zinc-400"></i>`}
+                    </div>
+                    <div class="text-xs font-extrabold leading-tight">${p.name}</div>
+                    <div class="text-[11px] font-bold text-brand-orange mt-0.5">${formatMoney(p.price)}</div>
+                </button>`;
+            }).join('') + filmOnlyCard;
+
+            const isFilmOnly = temp.productId === '__FILM__';
+            document.getElementById('blank-options-panel')?.classList.toggle('hidden', isFilmOnly);
+            document.getElementById('film-only-panel')?.classList.toggle('hidden', !isFilmOnly);
+
+            const prod = products.find(p => p.id === temp.productId);
+            if (!isFilmOnly && prod) {
+                if (!prod.colors.includes(temp.color)) temp.color = prod.colors[0] || '';
+                if (!prod.sizes.includes(temp.size)) temp.size = prod.sizes[0] || '';
+                document.getElementById('color-options').innerHTML = prod.colors.map(c => `
+                    <button type="button" onclick="selectTempColor('${c}')" class="px-3 py-1.5 rounded-xl border-2 text-xs font-bold flex items-center gap-1.5 transition ${temp.color === c ? 'border-brand-orange bg-orange-50 text-brand-orange' : 'border-zinc-200 bg-white text-zinc-700'}">
+                        <span class="w-3.5 h-3.5 rounded-full border border-zinc-300" style="background:${getColorHex(c)}"></span>${c}
+                    </button>`).join('');
+                document.getElementById('size-options').innerHTML = prod.sizes.map(s => {
+                    const spec = prod.sizeSpecs?.[s];
+                    return `<button type="button" onclick="selectTempSize('${s}')" class="px-3 py-1.5 rounded-xl border-2 text-xs font-bold transition ${temp.size === s ? 'border-brand-orange bg-orange-50 text-brand-orange' : 'border-zinc-200 bg-white text-zinc-700'}">${s}${spec ? ` <span class="font-normal opacity-75">(${spec})</span>` : ''}</button>`;
+                }).join('');
             }
-            renderBuilder();
-        };
-        window.selectColor = (c) => { temp.color = c; renderBuilder(); };
-        window.selectSize = (s) => { temp.size = s; renderBuilder(); };
-        window.adjustTempQty = (delta) => {
-            temp.qty = Math.max(1, temp.qty + delta);
-            const d1 = document.getElementById('temp-qty-display');
-            const d2 = document.getElementById('temp-qty-display-film');
-            if (d1) d1.textContent = temp.qty;
-            if (d2) d2.textContent = temp.qty;
+
+            const q1 = document.getElementById('temp-qty-display');
+            const q2 = document.getElementById('temp-qty-display-film');
+            if (q1) q1.textContent = temp.qty;
+            if (q2) q2.textContent = temp.qty;
             syncGiftWrapText();
-            updateTempPrice();
+
+            const filteredDesigns = temp.designCat === 'ALL' ? designs : designs.filter(d => d.cat === temp.designCat);
+            document.getElementById('design-grid').innerHTML = filteredDesigns.map(d => `
+                <button type="button" onclick="selectTempDesign('${d.id}')" class="p-2.5 rounded-2xl border-2 text-left transition ${temp.designId === d.id ? 'border-brand-orange bg-orange-50' : 'border-zinc-200 bg-white hover:border-zinc-300'}">
+                    ${d.img
+                        ? `<img src="${d.img}" class="w-full h-20 object-contain rounded-xl bg-zinc-50 mb-1.5">`
+                        : `<div class="w-full h-20 rounded-xl flex items-center justify-center text-white font-display font-black text-xs mb-1.5" style="background:${d.color || '#F97316'}">${d.code}</div>`}
+                    <div class="text-xs font-extrabold truncate">${d.code}</div>
+                    <div class="text-[10px] text-zinc-500">${d.width}×${d.height} ซม. • <strong class="text-brand-orange">${formatMoney(d.price)}</strong></div>
+                </button>`).join('') || `<div class="col-span-full text-center text-xs text-zinc-400 py-6">ไม่มีลายในหมวดนี้</div>`;
+
+            const selDesign = designs.find(d => d.id === temp.designId);
+            const base = isFilmOnly ? 0 : Number(prod?.price || 0);
+            const dPrice = Number(selDesign?.price || 0);
+            const gift = (!isFilmOnly && temp.giftWrap) ? Number(settings.giftWrapFee || 30) : 0;
+            const total = (base + dPrice + gift) * temp.qty;
+            const priceEl = document.getElementById('temp-total-price');
+            const sumEl = document.getElementById('temp-summary-text');
+            if (priceEl) priceEl.textContent = formatMoney(total);
+            if (sumEl) sumEl.textContent = `${isFilmOnly ? 'เฉพาะฟิล์ม' : `${prod?.name || ''} สี${temp.color}/${temp.size}`} • ${selDesign ? selDesign.code : 'ยังไม่เลือกลาย'} × ${temp.qty}`;
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         };
-        window.toggleGiftWrap = () => {
-            const cb = document.getElementById('temp-gift-wrap');
-            temp.giftWrap = cb ? cb.checked : false;
-            updateTempPrice();
-        };
-        window.togglePressService = (checked) => {
-            filmPressService = !!checked;
-            const tCb = document.getElementById('temp-press-service');
-            const cCb = document.getElementById('cart-press-checkbox');
-            if (tCb) tCb.checked = filmPressService;
-            if (cCb) cCb.checked = filmPressService;
-            renderCart();
-        };
+
+        window.selectProduct = (id) => { temp.productId = id; renderBuilder(); };
+        window.selectTempColor = (c) => { temp.color = c; renderBuilder(); };
+        window.selectTempSize = (s) => { temp.size = s; renderBuilder(); };
+        window.selectTempDesign = (id) => { temp.designId = id; renderBuilder(); };
         window.selectDesignCat = (cat) => {
             temp.designCat = cat;
-            document.querySelectorAll('#design-cat-tabs .cat-btn').forEach(btn => {
-                const active = btn.dataset.cat === cat;
-                btn.className = active
+            document.querySelectorAll('#design-cat-tabs .cat-btn').forEach(b => {
+                b.className = b.dataset.cat === cat
                     ? 'cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-black text-white'
                     : 'cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-100 text-zinc-700';
             });
             renderBuilder();
         };
-        window.selectDesign = (id) => { temp.designId = id; renderBuilder(); };
-
-        function renderBuilder() {
-            const pGrid = document.getElementById('product-grid');
-            if (pGrid) {
-                const items = [
-                    ...products,
-                    { id: 'film_only', name: 'ซื้อเฉพาะฟิล์ม/ลาย', price: 0, isFilmOnly: true }
-                ];
-                pGrid.innerHTML = items.map(p => {
-                    const active = temp.productId === p.id;
-                    const isFilm = p.id === 'film_only';
-                    return `<button type="button" onclick="selectProduct('${p.id}')" class="p-3 rounded-2xl border-2 text-left transition flex flex-col gap-2 ${active ? 'border-brand-orange bg-orange-50 shadow-sm' : 'border-zinc-200 bg-white hover:border-zinc-300'}">
-                        <div class="w-full aspect-square rounded-xl bg-zinc-100 overflow-hidden flex items-center justify-center">
-                            ${!isFilm && p.img ? `<img src="${p.img}" class="w-full h-full object-cover">` : `<i data-lucide="${isFilm ? 'layers' : (p.id === 'tshirt' ? 'shirt' : 'shopping-bag')}" class="w-10 h-10 ${active ? 'text-brand-orange' : 'text-zinc-400'}"></i>`}
-                        </div>
-                        <div>
-                            <div class="text-xs font-extrabold text-brand-black leading-tight">${p.name}</div>
-                            <div class="text-[11px] font-bold ${isFilm ? 'text-orange-600' : 'text-zinc-500'} mt-0.5">${isFilm ? 'ตามราคาแผ่นฟิล์ม' : `฿${p.price}`}</div>
-                        </div>
-                    </button>`;
-                }).join('');
-            }
-
-            const isFilm = temp.productId === 'film_only';
-            document.getElementById('blank-options-panel')?.classList.toggle('hidden', isFilm);
-            document.getElementById('film-only-panel')?.classList.toggle('hidden', !isFilm);
-
-            const prod = getSelectedProduct();
-            if (!isFilm) {
-                const cEl = document.getElementById('color-options');
-                if (cEl) cEl.innerHTML = (prod.colors || []).map(c => `<button type="button" onclick="selectColor('${c}')" class="px-3 py-1.5 rounded-xl border-2 text-xs font-bold transition flex items-center gap-1.5 ${temp.color === c ? 'border-brand-orange bg-orange-50 text-brand-orange' : 'border-zinc-200 bg-white text-zinc-700'}"><span class="w-3 h-3 rounded-full border border-zinc-300 shrink-0" style="background:${getColorHex(c)}"></span>${c}</button>`).join('');
-                const sEl = document.getElementById('size-options');
-                if (sEl) sEl.innerHTML = (prod.sizes || []).map(s => {
-                    const spec = (prod.sizeSpecs && prod.sizeSpecs[s]) ? prod.sizeSpecs[s] : '';
-                    return `<button type="button" onclick="selectSize('${s}')" class="px-3 py-1.5 rounded-xl border-2 text-xs font-bold transition ${temp.size === s ? 'border-brand-orange bg-orange-50 text-brand-orange' : 'border-zinc-200 bg-white text-zinc-700'}">${s}${spec ? `<span class="block text-[10px] font-normal ${temp.size === s ? 'text-orange-700' : 'text-zinc-500'}">${spec}</span>` : ''}</button>`;
-                }).join('');
-            }
-
-            const d1 = document.getElementById('temp-qty-display');
-            const d2 = document.getElementById('temp-qty-display-film');
-            if (d1) d1.textContent = temp.qty;
-            if (d2) d2.textContent = temp.qty;
-            syncGiftWrapText();
-
-            const filteredDesigns = temp.designCat === 'ALL' ? designs : designs.filter(d => d.cat === temp.designCat);
-            if (!filteredDesigns.some(d => d.id === temp.designId) && filteredDesigns.length > 0) {
-                temp.designId = filteredDesigns[0].id;
-            }
-            const dGrid = document.getElementById('design-grid');
-            if (dGrid) {
-                dGrid.innerHTML = filteredDesigns.map(d => {
-                    const active = temp.designId === d.id;
-                    return `<button type="button" onclick="selectDesign('${d.id}')" class="p-2.5 rounded-2xl border-2 text-left transition space-y-1.5 ${active ? 'border-brand-orange bg-orange-50 shadow-sm' : 'border-zinc-200 bg-white hover:border-zinc-300'}">
-                        ${d.img ? `<img src="${d.img}" class="w-full h-24 object-contain rounded-xl bg-zinc-50">` : `<div class="w-full h-24 rounded-xl flex items-center justify-center text-white font-display font-black text-sm" style="background:${d.color || '#F97316'}">${d.code}</div>`}
-                        <div class="flex items-center justify-between gap-1">
-                            <span class="font-display font-black text-xs">${d.code}</span>
-                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-zinc-100">${d.cat}</span>
-                        </div>
-                        <div class="text-[11px] text-zinc-500">${d.width}×${d.height} ซม. • <strong class="text-brand-orange">฿${d.price}</strong></div>
-                    </button>`;
-                }).join('') || `<div class="col-span-full text-center text-xs text-zinc-400 py-6">ไม่มีลายในหมวดหมู่นี้</div>`;
-            }
-
-            updateTempPrice();
-            lucide.createIcons();
-        }
-        // ---------- CART & CHECKOUT ----------
+        window.adjustTempQty = (delta) => { temp.qty = Math.max(1, temp.qty + delta); renderBuilder(); };
+        window.toggleGiftWrap = () => { temp.giftWrap = !!document.getElementById('temp-gift-wrap')?.checked; renderBuilder(); };
+        window.togglePressService = (checked) => { filmPressService = !!checked; renderCart(); };
         window.addTempToCart = () => {
-            const prod = getSelectedProduct();
-            const des = getSelectedDesign();
-            if (!des) return showToast('กรุณาเลือกลายฟิล์ม');
-            const isFilm = temp.productId === 'film_only';
+            const isFilmOnly = temp.productId === '__FILM__';
+            const prod = products.find(p => p.id === temp.productId);
+            const selDesign = designs.find(d => d.id === temp.designId);
+            if (!selDesign) return showToast('กรุณาเลือกลายฟิล์มก่อนเพิ่มลงตะกร้า');
+            const basePrice = isFilmOnly ? 0 : Number(prod?.price || 0);
             cart.push({
-                id: 'ci-' + Date.now() + Math.random().toString(36).slice(2, 5),
-                productId: prod.id, productName: prod.name, isFilmOnly: isFilm,
-                color: isFilm ? '-' : temp.color, size: isFilm ? 'ตามขนาดฟิล์ม' : temp.size,
-                designCode: des.code,
-                designsList: [{ designId: des.id, designCode: des.code, side: 'front', price: Number(des.price || 0) }],
-                qty: temp.qty,
-                price: (isFilm ? 0 : Number(prod.price || 0)) + Number(des.price || 0),
-                giftWrap: !isFilm && temp.giftWrap, giftWrapFee: Number(settings.giftWrapFee || 0)
+                productId: isFilmOnly ? '__FILM__' : prod.id,
+                productName: isFilmOnly ? 'แผ่นฟิล์ม/ลายรีด' : prod.name,
+                isFilmOnly,
+                color: isFilmOnly ? '-' : temp.color,
+                size: isFilmOnly ? '-' : temp.size,
+                designId: selDesign.id,
+                designCode: selDesign.code,
+                designsList: [{ designId: selDesign.id, designCode: selDesign.code, side: 'front', price: Number(selDesign.price || 0) }],
+                price: basePrice + Number(selDesign.price || 0),
+                giftWrap: !isFilmOnly && temp.giftWrap,
+                giftWrapFee: Number(settings.giftWrapFee || 30),
+                qty: temp.qty
             });
-            showToast(`เพิ่ม ${des.code} × ${temp.qty} ลงตะกร้าแล้ว`);
             renderCart();
+            showToast(`เพิ่ม ${selDesign.code} ลงตะกร้าแล้ว`);
         };
-        window.adjustCartQty = (idx, delta) => { cart[idx].qty += delta; if (cart[idx].qty <= 0) cart.splice(idx, 1); renderCart(); };
-        window.removeCartItem = (idx) => { cart.splice(idx, 1); renderCart(); };
+        window.removeCartItem = (i) => { cart.splice(i, 1); renderCart(); };
+        window.adjustCartQty = (i, delta) => { if (!cart[i]) return; cart[i].qty = Math.max(1, cart[i].qty + delta); renderCart(); };
 
-        let editCartDesigns = [];
-
-        function parseCartItemDesigns(it) {
-            if (Array.isArray(it.designsList) && it.designsList.length > 0) {
-                return it.designsList.map(fe => ({ ...fe }));
-            }
-            const parts = String(it.designCode || '').split('+').map(s => s.trim()).filter(Boolean);
-            return parts.map(p => {
-                const isBack = p.includes('(หลัง)');
-                const cleanCode = p.replace(/\(หน้า\)|\(หลัง\)/g, '').trim();
-                const d = designs.find(x => x.code === cleanCode);
-                return {
-                    designId: d ? d.id : '__KEEP__',
-                    designCode: cleanCode,
-                    side: isBack ? 'back' : 'front',
-                    price: d ? Number(d.price || 0) : 0
-                };
-            });
-        }
+        window.openPreviewModal = () => {
+            const modal = document.getElementById('preview-modal');
+            if (!modal) return;
+            renderMockupStage();
+            renderMockupDesignSearch();
+            modal.classList.remove('hidden');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        };
+        window.setMockupSide = (side) => {
+            mockupSide = side;
+            document.getElementById('mockup-side-front').className = side === 'front' ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-black text-white' : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600';
+            document.getElementById('mockup-side-back').className = side === 'back' ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-black text-white' : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600';
+            renderMockupStage();
+        };
+        window.renderMockupStage = () => {
+            const stage = document.getElementById('preview-stage');
+            const details = document.getElementById('preview-details');
+            if (!stage) return;
+            const prod = products.find(p => p.id === temp.productId) || products[0];
+            const bgImg = (prod?.colorImgs && prod.colorImgs[temp.color]) ? prod.colorImgs[temp.color] : (prod?.img || '');
+            const spec = prod?.sizeSpecs?.[temp.size] || '';
+            stage.style.backgroundColor = getColorHex(temp.color);
+            stage.innerHTML = bgImg
+                ? `<img src="${bgImg}" class="w-full h-full object-contain pointer-events-none">`
+                : `<div class="w-full h-full flex items-center justify-center text-zinc-400 text-xs font-bold">${prod?.name || 'สินค้า'} • สี${temp.color}</div>`;
+            if (details) details.innerHTML = `<strong>${prod?.name || ''}</strong> • สี${temp.color} • ไซส์ ${temp.size}${spec ? ` (${spec})` : ''} • ด้าน${mockupSide === 'front' ? 'หน้า' : 'หลัง'}`;
+        };
+        window.renderMockupDesignSearch = () => {
+            const res = document.getElementById('mockup-search-results');
+            if (!res) return;
+            const q = (document.getElementById('mockup-search-design-input')?.value || '').trim().toLowerCase();
+            const list = designs.filter(d => !q || d.code.toLowerCase().includes(q) || d.cat.toLowerCase().includes(q));
+            res.innerHTML = list.map(d => `<button type="button" onclick="selectTempDesign('${d.id}'); renderMockupStage();" class="w-full px-3 py-1.5 rounded-xl bg-zinc-50 hover:bg-orange-50 border border-zinc-200 text-left text-xs font-bold flex justify-between"><span>${d.code}</span><span class="text-brand-orange">${formatMoney(d.price)}</span></button>`).join('');
+        };
+        window.snapSelectedFilm = () => {};
+        window.clearMockupFilms = () => { mockupFilms = []; selectedMockupFilmId = null; renderMockupStage(); };
+        window.addMockupToCart = () => { addTempToCart(); closeModal('preview-modal'); };
 
         function renderEditCartDesigns() {
             const container = document.getElementById('ec-designs-list');
@@ -2131,10 +1864,16 @@
             if (!activeOrderId && myTicketIds.length > 0) activeOrderId = myTicketIds.find(id => allOrders.some(o => o.id === id)) || null;
             document.getElementById('customer-order-view').classList.add('hidden');
             document.getElementById('customer-ticket-view').classList.remove('hidden');
+            saveLastView('customer', 'ticket');
             renderMyTicketsBar();
             renderActiveTicket();
             lucide.createIcons();
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+        window.startNewOrder = () => {
+            document.getElementById('customer-ticket-view').classList.add('hidden');
+            document.getElementById('customer-order-view').classList.remove('hidden');
+            saveLastView('customer', 'order');
         };
         window.startNewOrder = () => {
             document.getElementById('customer-ticket-view').classList.add('hidden');
@@ -2384,6 +2123,7 @@
                     ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-brand-orange text-white shadow flex items-center gap-1.5'
                     : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-zinc-700 border border-zinc-300 flex items-center gap-1.5';
             });
+            saveLastView('cashier', tab);
             if (tab === 'orders') renderCashierOrders();
             if (tab === 'slips') renderSlipAudits();
             if (tab === 'reports') renderReports();
@@ -2908,26 +2648,55 @@
             lucide.createIcons();
         }
         window.updateProdPrice = (idx, val) => { products[idx].price = Number(val || 0); saveJSON(KEYS.PRODUCTS, products); renderBuilder(); };
-        window.uploadProdImg = (idx, ev) => { const f = ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { products[idx].img = r.result; saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); }; r.readAsDataURL(f); };
-        window.uploadProdColorImg = (idx, colorName, ev) => {
-            const f = ev.target.files[0]; if (!f) return;
-            const r = new FileReader();
-            r.onload = () => {
+        window.uploadProdImg = async (idx, ev) => {
+            const f = ev.target.files?.[0]; if (!f) return;
+            try {
+                const compressed = await compressImageFile(f, 640, 0.72);
+                products[idx].img = compressed;
+                saveJSON(KEYS.PRODUCTS, products);
+                renderBlankStock();
+                renderBuilder();
+                if (!document.getElementById('preview-modal').classList.contains('hidden')) renderMockupStage();
+                showToast('บันทึกรูปหลักสินค้าเรียบร้อยแล้ว');
+            } catch (err) {
+                console.error(err);
+                showToast('อัปโหลดรูปไม่สำเร็จ กรุณาลองเลือกรูปอื่น');
+            }
+        };
+        window.uploadProdColorImg = async (idx, colorName, ev) => {
+            const f = ev.target.files?.[0]; if (!f) return;
+            try {
+                const compressed = await compressImageFile(f, 640, 0.72);
                 products[idx].colorImgs = products[idx].colorImgs || {};
-                products[idx].colorImgs[colorName] = r.result;
+                products[idx].colorImgs[colorName] = compressed;
                 saveJSON(KEYS.PRODUCTS, products);
                 renderBlankStock();
                 renderBuilder();
                 if (!document.getElementById('preview-modal').classList.contains('hidden')) renderMockupStage();
                 showToast(`อัปเดตรูป Mock-up สี${colorName} แล้ว`);
-            };
-            r.readAsDataURL(f);
+            } catch (err) {
+                console.error(err);
+                showToast('อัปโหลดรูปไม่สำเร็จ กรุณาลองเลือกรูปอื่น');
+            }
         };
         window.updateProdSizeSpec = (idx, sizeName, val) => {
             products[idx].sizeSpecs = products[idx].sizeSpecs || {};
             products[idx].sizeSpecs[sizeName] = val.trim();
             saveJSON(KEYS.PRODUCTS, products);
             renderBuilder();
+            showToast(`อัปเดตรอบอกไซส์ ${sizeName} แล้ว`);
+        };
+        window.handleDesignFile = async (ev) => {
+            const f = ev.target.files?.[0];
+            if (!f) return;
+            try {
+                const compressed = await compressImageFile(f, 520, 0.72);
+                document.getElementById('d-img-data').value = compressed;
+                showToast('เตรียมรูปภาพลายเรียบร้อย กด "บันทึกลาย" ได้เลย');
+            } catch (err) {
+                console.error(err);
+                showToast('อ่านไฟล์รูปไม่สำเร็จ');
+            }
         };
         window.addProdColor = (idx) => { const v = document.getElementById(`new-color-${idx}`).value.trim(); if (!v) return; products[idx].colors.push(v); saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); };
         window.removeProdColor = (idx, ci) => { const c = products[idx].colors[ci]; products[idx].colors.splice(ci, 1); if (products[idx].colorImgs && c) delete products[idx].colorImgs[c]; saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); };
@@ -3139,9 +2908,18 @@
 
         const urlParams = new URLSearchParams(window.location.search);
         const startMode = urlParams.get('mode');
-        if (startMode === 'customer') { document.getElementById('mode-switcher').classList.add('hidden'); switchMode('customer'); }
-        else if (startMode === 'cashier') { switchMode('cashier'); }
-        else { switchMode('customer'); }
+        const savedView = loadJSON(LAST_VIEW_KEY, { mode: 'customer', cashierTab: 'orders', customerView: 'order' });
+        if (startMode === 'customer') {
+            document.getElementById('mode-switcher').classList.add('hidden');
+            switchMode('customer');
+            if (savedView.customerView === 'ticket') openMyTicketsView();
+        } else if (startMode === 'cashier' || (savedView.mode === 'cashier' && isCashierAuthed)) {
+            switchMode('cashier');
+            if (isCashierAuthed && savedView.cashierTab) switchCashierTab(savedView.cashierTab);
+        } else {
+            switchMode('customer');
+            if (savedView.customerView === 'ticket') openMyTicketsView();
+        }
 
         renderBuilder();
         renderCart();
