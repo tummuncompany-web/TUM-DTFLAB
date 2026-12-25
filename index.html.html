@@ -535,6 +535,7 @@
                     <button id="cashier-tab-orders" onclick="switchCashierTab('orders')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-brand-orange text-white shadow flex items-center gap-1.5">
                         <i data-lucide="list-ordered" class="w-4 h-4"></i>
                         จัดการคิว & ชำระเงิน
+                        <span id="order-alert-badge" class="hidden ml-0.5 bg-red-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">0</span>
                     </button>
                     <button id="cashier-tab-slips" onclick="switchCashierTab('slips')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-zinc-700 border border-zinc-300 flex items-center gap-1.5">
                         <i data-lucide="receipt" class="w-4 h-4"></i>
@@ -808,7 +809,22 @@
                             <label class="block text-xs font-bold text-zinc-600 mb-1">รหัสผ่านแคชเชียร์ (PIN)</label>
                             <input type="text" id="setting-cashier-pin" placeholder="1234" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm font-bold">
                         </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-600 mb-1">เบอร์โทรรับรหัส OTP (กรณีลืมรหัสตั้งค่า)</label>
+                            <input type="tel" id="setting-security-phone" placeholder="เช่น 0812345678" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-600 mb-1">รหัสความปลอดภัยตั้งค่า (2 ชั้น)</label>
+                            <input type="password" id="setting-security-pin" placeholder="ค่าเริ่มต้น: 9999" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm font-bold">
+                        </div>
                         <button type="button" onclick="saveStoreSettings()" class="px-4 py-2.5 rounded-xl bg-brand-black text-white font-bold text-sm hover:bg-zinc-800 transition">บันทึกการตั้งค่า</button>
+                    </div>
+                    <div id="settings-lock-bar" class="bg-amber-50 border border-amber-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="font-bold text-amber-900 flex items-center gap-1.5">
+                            <i data-lucide="shield-check" class="w-4 h-4 text-brand-orange"></i>
+                            <span id="settings-lock-status">ล็อกการแก้ไขข้อมูลบัญชีธนาคาร & รหัสแคชเชียร์ (ต้องใส่รหัสชั้นที่ 2)</span>
+                        </div>
+                        <button type="button" onclick="openSettingsAuthModal('unlock')" class="px-3 py-1.5 rounded-xl bg-brand-black text-white font-bold text-xs hover:bg-zinc-800 transition">ปลดล็อกแก้ไข</button>
                     </div>
                     <div class="pt-3 border-t border-zinc-100 flex flex-col sm:flex-row sm:items-center gap-4">
                         <div id="setting-qr-preview" class="w-24 h-24 rounded-2xl bg-zinc-100 border-2 border-dashed border-zinc-300 flex items-center justify-center overflow-hidden shrink-0 text-[11px] text-zinc-400 text-center p-1">
@@ -882,51 +898,51 @@
 </div>
 
 <!-- 2. Interactive Multi-Film Mock-up Modal -->
-<div id="preview-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
-        <div class="bg-brand-black text-white px-5 py-3.5 flex items-center justify-between sticky top-0 z-10">
+<div id="preview-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-4xl w-full max-h-[95dvh] sm:max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div class="bg-brand-black text-white px-4 sm:px-5 py-3 flex items-center justify-between sticky top-0 z-10">
             <h3 class="font-bold text-sm flex items-center gap-2">
                 <i data-lucide="layers" class="w-4 h-4 text-brand-orange"></i>
                 จำลองวางลายบนสินค้า (Mock-up)
             </h3>
             <button type="button" onclick="closeModal('preview-modal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
-        <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div class="p-3 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4">
             <!-- Stage -->
-            <div class="md:col-span-7 space-y-3">
-                <div class="flex items-center justify-between gap-2">
+            <div class="md:col-span-7 space-y-2.5 sm:space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex bg-zinc-100 p-1 rounded-xl">
-                        <button type="button" id="mockup-side-front" onclick="setMockupSide('front')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-black text-white">ด้านหน้า</button>
-                        <button type="button" id="mockup-side-back" onclick="setMockupSide('back')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600">ด้านหลัง</button>
+                        <button type="button" id="mockup-side-front" onclick="setMockupSide('front')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-black text-white">ด้านหน้า</button>
+                        <button type="button" id="mockup-side-back" onclick="setMockupSide('back')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-600">ด้านหลัง</button>
                     </div>
-                    <div class="flex gap-1 text-[11px] font-bold">
+                    <div class="flex gap-1 text-[10px] sm:text-[11px] font-bold">
                         <button type="button" onclick="snapSelectedFilm('left')" class="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200">อกซ้าย</button>
                         <button type="button" onclick="snapSelectedFilm('center')" class="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200">กลางอก</button>
                         <button type="button" onclick="snapSelectedFilm('right')" class="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200">อกขวา</button>
                         <button type="button" onclick="snapSelectedFilm('back')" class="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200">หลัง</button>
                     </div>
                 </div>
-                <div id="preview-stage" class="relative w-full aspect-[4/5] bg-zinc-50 border-2 border-dashed border-zinc-300 rounded-2xl overflow-hidden"></div>
-                <div id="preview-details" class="text-[11px] text-zinc-600 bg-zinc-50 p-2.5 rounded-xl border border-zinc-200"></div>
+                <div id="preview-stage" class="relative w-full h-[38vh] sm:h-auto sm:aspect-[4/5] max-h-[340px] sm:max-h-[460px] bg-zinc-50 border-2 border-dashed border-zinc-300 rounded-2xl overflow-hidden"></div>
+                <div id="preview-details" class="text-[11px] text-zinc-600 bg-zinc-50 p-2 rounded-xl border border-zinc-200"></div>
             </div>
 
             <!-- Controls -->
-            <div class="md:col-span-5 flex flex-col gap-3">
-                <div class="space-y-2">
+            <div class="md:col-span-5 flex flex-col gap-2.5 sm:gap-3">
+                <div class="space-y-1.5 sm:space-y-2">
                     <label class="block text-xs font-bold text-zinc-700">ค้นหาและเพิ่มฟิล์มลงบนเสื้อ</label>
                     <div class="relative">
                         <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
                         <input type="text" id="mockup-search-design-input" oninput="renderMockupDesignSearch()" placeholder="พิมพ์รหัสลาย เช่น DTF-001, PAT, VEL..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-zinc-300 text-xs focus:border-brand-orange focus:outline-none">
                     </div>
-                    <div id="mockup-search-results" class="max-h-36 overflow-y-auto space-y-1.5 pr-1"></div>
+                    <div id="mockup-search-results" class="max-h-28 sm:max-h-36 overflow-y-auto space-y-1.5 pr-1"></div>
                 </div>
 
-                <div class="space-y-2 flex-1">
+                <div class="space-y-1.5 sm:space-y-2 flex-1">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold text-zinc-700">ฟิล์มที่วางอยู่ (<span id="mockup-layer-count">0</span>)</span>
                         <button type="button" onclick="clearMockupFilms()" class="text-[11px] font-bold text-red-600 hover:underline">ล้างทั้งหมด</button>
                     </div>
-                    <div id="mockup-layers-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-1"></div>
+                    <div id="mockup-layers-list" class="max-h-32 sm:max-h-40 overflow-y-auto space-y-1.5 pr-1"></div>
                 </div>
 
                 <button type="button" onclick="addMockupToCart()" class="w-full py-3 rounded-2xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
@@ -1312,6 +1328,46 @@
         </div>
     </div>
 
+    <!-- 12. Security PIN Verification & Forgot PIN (OTP) Modal for Store Settings -->
+    <div id="settings-auth-modal" class="hidden fixed inset-0 z-[110] bg-black/80 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl">
+            <div class="bg-brand-black text-white px-5 py-4 flex items-center justify-between">
+                <h3 id="settings-auth-title" class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="shield-lock" class="w-4 h-4 text-brand-orange"></i>
+                    ยืนยันรหัสความปลอดภัยชั้นที่ 2
+                </h3>
+                <button type="button" onclick="closeModal('settings-auth-modal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <!-- Step 1: Verify Security PIN -->
+            <div id="sa-step-pin" class="p-5 space-y-3">
+                <p id="sa-pin-desc" class="text-xs text-zinc-600">กรุณากรอกรหัสความปลอดภัย (ค่าเริ่มต้น: <strong>9999</strong>) เพื่อดำเนินการ</p>
+                <input type="password" id="sa-pin-input" onkeydown="if(event.key==='Enter') submitSettingsAuthPin()" placeholder="••••" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-center font-display font-black text-xl tracking-widest focus:border-brand-orange focus:outline-none">
+                <div id="sa-pin-error" class="hidden text-xs font-bold text-red-600 text-center">รหัสความปลอดภัยไม่ถูกต้อง</div>
+                <button type="button" onclick="submitSettingsAuthPin()" class="w-full py-2.5 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-sm shadow transition">ยืนยันรหัส</button>
+                <button type="button" onclick="openForgotSecurityPin()" class="w-full text-xs font-bold text-zinc-500 hover:text-brand-orange underline pt-1">ลืมรหัสผ่าน? ส่งรหัสยืนยัน 6 หลักทางเบอร์โทร</button>
+            </div>
+            <!-- Step 2: Enter 6-digit OTP sent to registered phone -->
+            <div id="sa-step-otp" class="hidden p-5 space-y-3">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-900">
+                    ส่งรหัสยืนยัน 6 หลักไปที่เบอร์ <strong id="sa-otp-phone-masked">-</strong> แล้ว
+                    <div id="sa-otp-demo-hint" class="mt-1 font-mono font-black text-emerald-700"></div>
+                </div>
+                <input type="text" id="sa-otp-input" maxlength="6" placeholder="กรอกรหัส 6 หลัก" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-center font-mono font-black text-xl tracking-widest focus:border-brand-orange focus:outline-none">
+                <div id="sa-otp-error" class="hidden text-xs font-bold text-red-600 text-center">รหัสยืนยัน 6 หลักไม่ถูกต้อง</div>
+                <button type="button" onclick="verifySecurityOtp()" class="w-full py-2.5 rounded-xl bg-brand-black hover:bg-zinc-800 text-white font-bold text-sm transition">ตรวจสอบรหัส OTP</button>
+                <button type="button" onclick="showSettingsAuthStep('pin')" class="w-full text-xs font-bold text-zinc-500 hover:underline">ย้อนกลับ</button>
+            </div>
+            <!-- Step 3: Set New Security PIN -->
+            <div id="sa-step-reset" class="hidden p-5 space-y-3">
+                <p class="text-xs font-bold text-emerald-700 text-center">ยืนยันตัวตนสำเร็จ! ตั้งรหัสความปลอดภัยใหม่ได้เลย</p>
+                <input type="password" id="sa-new-pin" placeholder="รหัสความปลอดภัยใหม่" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-center font-display font-black text-lg tracking-widest focus:border-brand-orange focus:outline-none">
+                <input type="password" id="sa-new-pin-confirm" placeholder="ยืนยันรหัสใหม่อีกครั้ง" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 text-center font-display font-black text-lg tracking-widest focus:border-brand-orange focus:outline-none">
+                <div id="sa-reset-error" class="hidden text-xs font-bold text-red-600 text-center">กรุณากรอกรหัสให้ตรงกัน</div>
+                <button type="button" onclick="confirmResetSecurityPin()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition">ยืนยันเปลี่ยนรหัสใหม่</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notification -->
     <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] bg-brand-black text-white px-5 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2">
         <i data-lucide="bell" class="w-4 h-4 text-brand-orange"></i>
@@ -1461,7 +1517,9 @@
             accountNumber: '4241801323',
             companyQrImg: '',
             promptPayId: '4241801323',
-            cashierPin: '1234'
+            cashierPin: '1234',
+            securityPin: '9999',
+            securityPhone: ''
         };
 
         const defaultProducts = [
@@ -1698,11 +1756,12 @@
             badge.classList.toggle('hidden', alertCount === 0);
         }
 
-        function slipStatusBadgeHTML(status) {
-            if (status === 'verified') return '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">ตรงยอด</span>';
-            if (status === 'mismatch') return '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold text-[11px]">ยอดไม่ตรง</span>';
-            if (status === 'duplicate') return '<span class="px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-800 font-bold text-[11px]">ซ้ำ/ปฏิเสธ</span>';
-            return '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">รอตรวจ</span>';
+        function updateOrderAlertBadge() {
+            const badge = document.getElementById('order-alert-badge');
+            if (!badge) return;
+            const activeCount = allOrders.filter(o => o.status !== 'completed').length;
+            badge.textContent = activeCount;
+            badge.classList.toggle('hidden', activeCount === 0);
         }
 
         function makeMockSlipSvg(amountText, refText, bg = '#fffbeb', accent = '#F97316') {
@@ -2601,6 +2660,7 @@
             if (totalEl) totalEl.textContent = formatMoney(cashSum + ppSum);
 
             updateLowStockAlert();
+            updateOrderAlertBadge();
             if (!grid) return;
 
             const activeOrders = allOrders.slice().sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
@@ -2666,32 +2726,158 @@
             o.status = status;
             saveJSON(KEYS.ORDERS, allOrders);
             renderCashierOrders();
+            updateOrderAlertBadge();
             if (activeOrderId === id) renderActiveTicket();
             showToast(`อัปเดตสถานะคิว ${o.queueNumber} เรียบร้อยแล้ว`);
         };
+        let settingsUnlocked = false;
+        let settingsAuthMode = 'unlock';
+        let pendingSecurityOtp = '';
 
-        // ---------- CASH & PROMPTPAY PAYMENT ----------
-        window.openCashModal = (orderId) => {
-            const o = allOrders.find(x => x.id === orderId);
-            if (!o) return;
-            cashTargetOrderId = o.id;
-            currentCashRoundingMode = 'floor';
-            const qEl = document.getElementById('cash-modal-queue');
-            const tEl = document.getElementById('cash-modal-total');
-            if (qEl) qEl.textContent = o.queueNumber;
-            if (tEl) tEl.textContent = formatMoney(o.totalPrice);
-            setCashRoundingMode('floor');
-            const inEl = document.getElementById('cash-received-input');
-            if (inEl) { inEl.value = ''; setTimeout(() => inEl.focus(), 80); }
-            document.getElementById('cash-modal')?.classList.remove('hidden');
+        function applySettingsLockUI() {
+            const ids = ['setting-bank-name', 'setting-account-name', 'setting-account-number', 'setting-cashier-pin', 'setting-security-phone', 'setting-security-pin'];
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.disabled = !settingsUnlocked;
+            });
+            const statusEl = document.getElementById('settings-lock-status');
+            if (statusEl) {
+                statusEl.textContent = settingsUnlocked
+                    ? 'ปลดล็อกแล้ว — เมื่อกดบันทึกจะต้องใส่รหัสยืนยันอีกครั้ง'
+                    : 'ล็อกการแก้ไขข้อมูลบัญชีธนาคาร & รหัสแคชเชียร์ (ต้องใส่รหัสชั้นที่ 2)';
+            }
+        }
+
+        function showSettingsAuthStep(step) {
+            document.getElementById('sa-step-pin')?.classList.toggle('hidden', step !== 'pin');
+            document.getElementById('sa-step-otp')?.classList.toggle('hidden', step !== 'otp');
+            document.getElementById('sa-step-reset')?.classList.toggle('hidden', step !== 'reset');
+        }
+
+        window.openSettingsAuthModal = (mode = 'unlock') => {
+            settingsAuthMode = mode;
+            const titleEl = document.getElementById('settings-auth-title');
+            const descEl = document.getElementById('sa-pin-desc');
+            if (titleEl) {
+                titleEl.innerHTML = `<i data-lucide="shield-lock" class="w-4 h-4 text-brand-orange"></i> ${mode === 'save' ? 'ยืนยันรหัสอีกครั้งเพื่อบันทึกการแก้ไข' : 'ยืนยันรหัสความปลอดภัยชั้นที่ 2'}`;
+            }
+            if (descEl) {
+                descEl.innerHTML = mode === 'save'
+                    ? 'กรุณากรอกรหัสความปลอดภัยอีกครั้งเพื่อยืนยันการบันทึกข้อมูล'
+                    : 'กรุณากรอกรหัสความปลอดภัย (ค่าเริ่มต้น: <strong>9999</strong>) เพื่อปลดล็อกแก้ไข';
+            }
+            document.getElementById('sa-pin-error')?.classList.add('hidden');
+            const pinIn = document.getElementById('sa-pin-input');
+            if (pinIn) { pinIn.value = ''; setTimeout(() => pinIn.focus(), 80); }
+            showSettingsAuthStep('pin');
+            document.getElementById('settings-auth-modal')?.classList.remove('hidden');
             if (typeof lucide !== 'undefined') lucide.createIcons();
         };
 
-        function getCashPayable(total, mode) {
-            const t = Number(total || 0);
-            if (mode === 'floor') return Math.floor(t);
-            if (mode === 'round') return Math.round(t);
-            return Number(t.toFixed(2));
+        window.submitSettingsAuthPin = () => {
+            const val = (document.getElementById('sa-pin-input')?.value || '').trim();
+            const expected = String(settings.securityPin || '9999');
+            if (val !== expected) {
+                document.getElementById('sa-pin-error')?.classList.remove('hidden');
+                return;
+            }
+            closeModal('settings-auth-modal');
+            if (settingsAuthMode === 'unlock') {
+                settingsUnlocked = true;
+                applySettingsLockUI();
+                showToast('ปลดล็อกการแก้ไขข้อมูลบัญชีเรียบร้อย');
+            } else if (settingsAuthMode === 'save') {
+                commitStoreSettings();
+            }
+        };
+
+        window.openForgotSecurityPin = () => {
+            const phone = (settings.securityPhone || '').trim();
+            if (!phone) {
+                showToast('ยังไม่ได้ตั้งค่าเบอร์โทรรับรหัส OTP ในระบบ');
+                return;
+            }
+            pendingSecurityOtp = String(Math.floor(100000 + Math.random() * 900000));
+            const masked = phone.length >= 4 ? phone.slice(0, 3) + 'XXXX' + phone.slice(-3) : phone;
+            const phoneEl = document.getElementById('sa-otp-phone-masked');
+            const hintEl = document.getElementById('sa-otp-demo-hint');
+            if (phoneEl) phoneEl.textContent = masked;
+            if (hintEl) hintEl.textContent = `(รหัส OTP จำลองสำหรับทดสอบ: ${pendingSecurityOtp})`;
+            document.getElementById('sa-otp-error')?.classList.add('hidden');
+            const otpIn = document.getElementById('sa-otp-input');
+            if (otpIn) otpIn.value = '';
+            showSettingsAuthStep('otp');
+            showToast(`ส่งรหัสยืนยัน 6 หลักไปที่เบอร์ ${masked} แล้ว`);
+        };
+
+        window.verifySecurityOtp = () => {
+            const val = (document.getElementById('sa-otp-input')?.value || '').trim();
+            if (val !== pendingSecurityOtp) {
+                document.getElementById('sa-otp-error')?.classList.remove('hidden');
+                return;
+            }
+            document.getElementById('sa-reset-error')?.classList.add('hidden');
+            document.getElementById('sa-new-pin').value = '';
+            document.getElementById('sa-new-pin-confirm').value = '';
+            showSettingsAuthStep('reset');
+        };
+
+        window.confirmResetSecurityPin = () => {
+            const p1 = (document.getElementById('sa-new-pin')?.value || '').trim();
+            const p2 = (document.getElementById('sa-new-pin-confirm')?.value || '').trim();
+            if (!p1 || p1 !== p2) {
+                document.getElementById('sa-reset-error')?.classList.remove('hidden');
+                return;
+            }
+            settings.securityPin = p1;
+            saveJSON(KEYS.SETTINGS, settings);
+            const spEl = document.getElementById('setting-security-pin');
+            if (spEl) spEl.value = p1;
+            settingsUnlocked = true;
+            applySettingsLockUI();
+            closeModal('settings-auth-modal');
+            showToast('เปลี่ยนรหัสความปลอดภัยใหม่เรียบร้อยแล้ว!');
+        };
+
+        function loadSettingsUI() {
+            document.getElementById('setting-bank-name').value = settings.bankName || 'ธนาคารกรุงศรี';
+            document.getElementById('setting-account-name').value = settings.accountName || 'บจก.ทำมาหากิน2569';
+            document.getElementById('setting-account-number').value = settings.accountNumber || '4241801323';
+            document.getElementById('setting-gift-fee').value = settings.giftWrapFee;
+            const pinEl = document.getElementById('setting-cashier-pin');
+            if (pinEl) pinEl.value = settings.cashierPin || '1234';
+            const secPhoneEl = document.getElementById('setting-security-phone');
+            if (secPhoneEl) secPhoneEl.value = settings.securityPhone || '';
+            const secPinEl = document.getElementById('setting-security-pin');
+            if (secPinEl) secPinEl.value = settings.securityPin || '9999';
+            applySettingsLockUI();
+            renderCompanyQrPreview();
+        }
+        window.saveStoreSettings = () => {
+            if (!settingsUnlocked) {
+                openSettingsAuthModal('unlock');
+                return;
+            }
+            openSettingsAuthModal('save');
+        };
+        function commitStoreSettings() {
+            settings.bankName = document.getElementById('setting-bank-name').value.trim() || 'ธนาคารกรุงศรี';
+            settings.accountName = document.getElementById('setting-account-name').value.trim() || 'บจก.ทำมาหากิน2569';
+            settings.accountNumber = document.getElementById('setting-account-number').value.trim() || '4241801323';
+            settings.promptPayId = settings.accountNumber;
+            settings.giftWrapFee = Number(document.getElementById('setting-gift-fee').value || 0);
+            const newPin = document.getElementById('setting-cashier-pin')?.value.trim();
+            if (newPin) settings.cashierPin = newPin;
+            const newSecPhone = document.getElementById('setting-security-phone')?.value.trim();
+            if (newSecPhone !== undefined) settings.securityPhone = newSecPhone;
+            const newSecPin = document.getElementById('setting-security-pin')?.value.trim();
+            if (newSecPin) settings.securityPin = newSecPin;
+            saveJSON(KEYS.SETTINGS, settings);
+            settingsUnlocked = false;
+            applySettingsLockUI();
+            syncGiftWrapText();
+            if (activeOrderId) renderActiveTicket();
+            showToast('บันทึกการตั้งค่าร้าน TUM-LAB เรียบร้อยและล็อกอีกครั้งแล้ว');
         }
 
         window.setCashRoundingMode = (mode) => {
@@ -3057,28 +3243,6 @@
             renderCompanyQrPreview();
             if (activeOrderId) renderActiveTicket();
             showToast('ลบรูป QR Code ของบริษัทแล้ว');
-        };
-        function loadSettingsUI() {
-            document.getElementById('setting-bank-name').value = settings.bankName || 'ธนาคารกรุงศรี';
-            document.getElementById('setting-account-name').value = settings.accountName || 'บจก.ทำมาหากิน2569';
-            document.getElementById('setting-account-number').value = settings.accountNumber || '4241801323';
-            document.getElementById('setting-gift-fee').value = settings.giftWrapFee;
-            const pinEl = document.getElementById('setting-cashier-pin');
-            if (pinEl) pinEl.value = settings.cashierPin || '1234';
-            renderCompanyQrPreview();
-        }
-        window.saveStoreSettings = () => {
-            settings.bankName = document.getElementById('setting-bank-name').value.trim() || 'ธนาคารกรุงศรี';
-            settings.accountName = document.getElementById('setting-account-name').value.trim() || 'บจก.ทำมาหากิน2569';
-            settings.accountNumber = document.getElementById('setting-account-number').value.trim() || '4241801323';
-            settings.promptPayId = settings.accountNumber;
-            settings.giftWrapFee = Number(document.getElementById('setting-gift-fee').value || 0);
-            const newPin = document.getElementById('setting-cashier-pin')?.value.trim();
-            if (newPin) settings.cashierPin = newPin;
-            saveJSON(KEYS.SETTINGS, settings);
-            syncGiftWrapText();
-            if (activeOrderId) renderActiveTicket();
-            showToast('บันทึกการตั้งค่าร้าน TUM-LAB เรียบร้อย');
         };
         function renderBlankStock() {
             document.getElementById('blank-stock-grid').innerHTML = products.map((p, idx) => {
@@ -3478,6 +3642,7 @@
         renderCart();
         updateTicketBadges();
         updateSlipAlertBadge();
+        updateOrderAlertBadge();
         updateLowStockAlert();
         lucide.createIcons();
 
@@ -3515,9 +3680,9 @@
         ];
 
         const mascotMockupGuides = [
-            { text: 'หน้า Mock-up มาแล้ว! ลากขยับลายฟิล์มบนเสื้อ/กระเป๋าได้เลย ✋', target: null, fixedCorner: true },
-            { text: 'ปรับหมุนองศาลายได้ที่แถบเลื่อนด้านขวา (ขนาดล็อกตามจริง) 🔄', target: null, fixedCorner: true },
-            { text: 'ลองกดสลับ "ด้านหน้า / ด้านหลัง" หรือปุ่มอกซ้าย-กลางอกได้นะ 👀', target: null, fixedCorner: true }
+            { text: 'ลากขยับ & หมุนลายได้นะ ✋', target: null, peekCorner: true },
+            { text: 'ขนาดล็อกตามจริง (ซม.) 🔄', target: null, peekCorner: true },
+            { text: 'สลับดูหน้า/หลังได้เลย 👀', target: null, peekCorner: true }
         ];
 
         let mascotIdx = 0;
@@ -3544,6 +3709,20 @@
             if (!el || !bubble) return;
 
             bubble.textContent = guide.text;
+
+            // หน้า Mock-up: แอบอยู่มุมขวาล่าง โผล่หัวมาเล็กน้อยไม่ให้บังหน้าจอ
+            if (guide.peekCorner) {
+                el.style.top = 'auto';
+                el.style.left = 'auto';
+                el.style.bottom = '-42px';
+                el.style.right = '-10px';
+                el.style.transform = 'scale(0.86) rotate(-8deg)';
+                el.className = 'fixed z-[90] flex flex-col items-end gap-1 cursor-pointer select-none transition-all duration-500 ease-in-out opacity-95 hover:opacity-100';
+                bubble.className = 'bg-brand-black text-white text-[10px] font-bold px-2.5 py-1 rounded-2xl rounded-br-sm shadow-lg border border-orange-400/70 max-w-[155px] text-right leading-snug mr-3';
+                return;
+            } else {
+                el.style.transform = '';
+            }
 
             // โหมดแคชเชียร์: ตรึงไว้ประจำมุมขวาล่างเพื่อบอกสคริปต์เชียร์ขาย
             if (guide.fixedCorner) {
@@ -3651,8 +3830,21 @@
             moveMascotGuide();
             const el = document.getElementById('tum-mascot');
             if (el) {
-                el.style.transform = 'scale(1.12)';
-                setTimeout(() => { el.style.transform = 'scale(1)'; }, 220);
+                const previewModal = document.getElementById('preview-modal');
+                const isMockupOpen = previewModal && !previewModal.classList.contains('hidden');
+                if (isMockupOpen) {
+                    el.style.bottom = '8px';
+                    el.style.right = '8px';
+                    el.style.transform = 'scale(0.95) rotate(0deg)';
+                    setTimeout(() => {
+                        el.style.bottom = '-42px';
+                        el.style.right = '-10px';
+                        el.style.transform = 'scale(0.86) rotate(-8deg)';
+                    }, 1800);
+                } else {
+                    el.style.transform = 'scale(1.12)';
+                    setTimeout(() => { el.style.transform = 'scale(1)'; }, 220);
+                }
             }
         };
 
