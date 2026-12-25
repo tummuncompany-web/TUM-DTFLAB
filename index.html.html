@@ -2531,6 +2531,13 @@
             // ลบช่องว่างและจุดออก เพื่อรองรับสลิปที่ OCR อ่านเป็น "26ธค2569" หรือ "26 ธ. ค. 2569" (เช่น MAKE by KBank)
             const compactOcr = lowerOcr.replace(/[\s.]/g, '');
 
+            // ดึงวัน-เวลาที่พบในสลิป (ถ้ามี) เพื่อนำไปอัปเดตวันที่สั่งออเดอร์ให้ตรงกับสลิป
+            let slipMatchedTime = null;
+            const timeMatches = ocrText.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g) || [];
+            if (timeMatches.length > 0) {
+                slipMatchedTime = timeMatches[0];
+            }
+
             const matchOrderDate =
                 // รูปแบบไทยแบบยืดหยุ่น เช่น 26 ธ.ค. 2569, 26 ธ.ค. 69, 26 ธค 2569
                 compactOcr.includes(`${oDay}${oThMNoDot}${oYearBE}`) ||
@@ -2549,7 +2556,6 @@
             // ตรวจเวลาโอน (HH:MM) เทียบกับเวลาปัจจุบันที่แนบสลิป ต้องห่างกันไม่เกิน 10 นาที
             let matchTimeWithin10Min = false;
             let timeFailReason = '';
-            const timeMatches = ocrText.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g) || [];
             if (timeMatches.length > 0) {
                 const nowTotalMin = nowObj.getHours() * 60 + nowObj.getMinutes();
                 let minDiff = Infinity;
@@ -2607,12 +2613,16 @@
                 if (typeof window.mascotSay === 'function') {
                     window.mascotSay('สลิปไม่ตรงเงื่อนไข ระบบปฏิเสธแล้วครับ กรุณาแนบสลิปใหม่นะ ❌', 'ticket');
                 }
-                showToast('ปฏิเสธสลิป: ข้อมูลไม่ตรงกับระบบ');
                 if (typeof lucide !== 'undefined') lucide.createIcons();
                 return;
             }
 
-            // ผ่านครบทั้ง 3 เงื่อนไข
+            // ผ่านครบทั้ง 3 เงื่อนไข — ปรับวันที่สั่งออเดอร์ให้ตรงกับวันและเวลาบนสลิปที่ลูกค้าแนบ
+            if (slipMatchedTime) {
+                const [hh, mm] = slipMatchedTime.split(':').map(Number);
+                const syncedOrderDate = new Date(oYearAD, oMonth - 1, oDay, hh, mm, 0, 0);
+                o.createdAt = syncedOrderDate.getTime();
+            }
             const ref = 'SLIP-' + String(Date.now()).slice(-6);
             slipAudits.unshift({
                 id: 'sa-' + Date.now(),
@@ -2626,7 +2636,7 @@
                 diff: 0,
                 status: 'verified',
                 img: pendingSlipUpload.dataUrl,
-                createdAt: Date.now()
+                createdAt: o.createdAt
             });
             o.slipSubmitted = true;
             o.paymentStatus = 'paid';
@@ -2640,7 +2650,7 @@
             if (typeof window.mascotSay === 'function') {
                 window.mascotSay('ตรวจสลิปผ่านครบ ยอดเงิน ชื่อบัญชี วันที่และเวลาตรงเป๊ะ! ชำระเงินเรียบร้อยครับ ✅', 'ticket');
             }
-            showToast('ตรวจสลิปผ่าน! ยอดเงิน ชื่อบัญชี วันที่ และเวลาโอนตรงกับระบบ');
+            showToast('ตรวจสลิปผ่าน! ปรับวันที่ออเดอร์ให้ตรงกับสลิปเรียบร้อยแล้ว');
         };
 
         window.openResetQueueModal = () => {
