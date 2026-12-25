@@ -760,19 +760,27 @@
 
             <!-- PANEL 4: INVENTORY & SETTINGS -->
             <div id="cashier-panel-inventory" class="hidden space-y-6">
-                <div class="bg-white rounded-3xl p-5 border border-zinc-200 shadow-sm">
-                    <h3 class="font-bold text-base mb-3 flex items-center gap-2">
+                <div class="bg-white rounded-3xl p-5 border border-zinc-200 shadow-sm space-y-4">
+                    <h3 class="font-bold text-base flex items-center gap-2">
                         <i data-lucide="settings" class="w-4 h-4 text-brand-orange"></i>
-                        ตั้งค่าร้านค้า TUM-LAB (ค่าห่อของขวัญ, PromptPay & รหัสแคชเชียร์)
+                        ตั้งค่าร้านค้า TUM-LAB (บัญชีบริษัท, QR Code ชำระเงิน, ค่าห่อของขวัญ & รหัสแคชเชียร์)
                     </h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end">
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-600 mb-1">ธนาคาร</label>
+                            <input type="text" id="setting-bank-name" placeholder="ธนาคารกรุงศรี" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-600 mb-1">ชื่อบัญชีบริษัท</label>
+                            <input type="text" id="setting-account-name" placeholder="บจก.ทำมาหากิน2569" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-600 mb-1">เลขที่บัญชี</label>
+                            <input type="text" id="setting-account-number" placeholder="4241801323" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm font-mono font-bold">
+                        </div>
                         <div>
                             <label class="block text-xs font-bold text-zinc-600 mb-1">ค่าห่อของขวัญต่อชิ้น (บาท)</label>
                             <input type="number" id="setting-gift-fee" min="0" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm font-bold">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-zinc-600 mb-1">เบอร์ PromptPay / เลขผู้เสียภาษี</label>
-                            <input type="text" id="setting-promptpay" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 text-sm font-bold">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-zinc-600 mb-1">รหัสผ่านแคชเชียร์ (PIN)</label>
@@ -780,243 +788,20 @@
                         </div>
                         <button type="button" onclick="saveStoreSettings()" class="px-4 py-2.5 rounded-xl bg-brand-black text-white font-bold text-sm hover:bg-zinc-800 transition">บันทึกการตั้งค่า</button>
                     </div>
-                </div>
-
-                <!-- Blank Products Stock -->
-                <div class="space-y-3">
-                    <h3 class="font-bold text-base flex items-center gap-2">
-                        <i data-lucide="shirt" class="w-4 h-4 text-brand-orange"></i>
-                        จัดการสินค้าเปล่า (ราคา, รูปภาพ, สี & ไซส์)
-                    </h3>
-                    <div id="blank-stock-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-                </div>
-
-                <!-- Design Films Inventory -->
-                <div class="space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <h3 class="font-bold text-base flex items-center gap-2">
-                            <i data-lucide="layers" class="w-4 h-4 text-brand-orange"></i>
-                            จัดการลายฟิล์ม (DTF / PAT / VEL)
-                        </h3>
-                        <button type="button" onclick="openDesignModal(null)" class="px-3.5 py-2 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-xs flex items-center gap-1.5 shadow">
-                            <i data-lucide="plus" class="w-4 h-4"></i> เพิ่มลายใหม่
-                        </button>
-                    </div>
-                    <div id="inventory-designs-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <!-- 1. Interactive Multi-Film Mock-up Modal -->
-    <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl my-auto">
-            <div class="bg-brand-black text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
-                    <i data-lucide="move" class="w-4 h-4 text-brand-orange"></i>
-                    จำลอง Mock-up ฟิล์มบนเสื้อ (ลากย้าย & วางได้หลายลาย)
-                </h3>
-                <button type="button" onclick="closeModal('preview-modal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4">
-                <!-- Left: Interactive Canvas -->
-                <div class="md:col-span-7 space-y-3">
-                    <!-- Front / Back Toggle -->
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex bg-zinc-100 p-1 rounded-xl">
-                            <button type="button" id="mockup-side-front" onclick="setMockupSide('front')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-black text-white">ด้านหน้าเสื้อ</button>
-                            <button type="button" id="mockup-side-back" onclick="setMockupSide('back')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600">ด้านหลังเสื้อ</button>
+                    <div class="pt-3 border-t border-zinc-100 flex flex-col sm:flex-row sm:items-center gap-4">
+                        <div id="setting-qr-preview" class="w-24 h-24 rounded-2xl bg-zinc-100 border-2 border-dashed border-zinc-300 flex items-center justify-center overflow-hidden shrink-0 text-[11px] text-zinc-400 text-center p-1">
+                            ยังไม่มีรูป QR
                         </div>
-                        <span id="mockup-side-badge" class="text-[11px] font-bold text-zinc-500">ลากลายเพื่อย้ายตำแหน่งได้</span>
-                    </div>
-
-                    <div id="preview-stage" class="relative w-full aspect-[4/5] bg-zinc-100 rounded-2xl border-2 border-zinc-200 overflow-hidden flex items-center justify-center select-none">
-                        <!-- Shirt Base + Placed Films rendered dynamically -->
-                    </div>
-                    <div id="preview-details" class="text-[11px] text-zinc-600 bg-zinc-50 px-3 py-2 rounded-xl border border-zinc-200"></div>
-                </div>
-
-                <!-- Right: Multi-Film Controls -->
-                <div class="md:col-span-5 flex flex-col justify-between space-y-3">
-                    <div class="space-y-3">
-                        <!-- Quick Add Another Film (Searchable) -->
-                        <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3 space-y-2">
-                            <div class="text-xs font-bold text-brand-black flex items-center gap-1.5">
-                                <i data-lucide="search" class="w-3.5 h-3.5 text-brand-orange"></i>
-                                ค้นหาและเพิ่มฟิล์มลงบน Mock-up
+                        <div class="space-y-2">
+                            <div class="text-xs font-bold text-zinc-700">รูป QR Code ชำระเงินของบริษัท (เพิ่มหรือเปลี่ยนย้อนหลังได้)</div>
+                            <div class="flex flex-wrap gap-2">
+                                <label class="px-3.5 py-2 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold cursor-pointer transition inline-flex items-center gap-1.5">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> อัปโหลดรูป QR Code
+                                    <input type="file" accept="image/*" class="hidden" onchange="handleCompanyQrUpload(event)">
+                                </label>
+                                <button type="button" onclick="removeCompanyQr()" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition">ลบรูป QR</button>
                             </div>
-                            <div class="relative">
-                                <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                                <input type="text" id="mockup-search-design-input" oninput="renderMockupDesignSearch()" placeholder="พิมพ์รหัสลาย เช่น DTF-001, PAT..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-zinc-300 focus:border-brand-orange outline-none text-xs font-bold bg-white">
-                            </div>
-                            <div id="mockup-search-results" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></div>
-                        </div>
-
-                        <!-- Quick Position Presets -->
-                        <div class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3 space-y-2">
-                            <div class="text-xs font-bold text-brand-black">ย้ายลายที่เลือกไปยังมุม:</div>
-                            <div class="grid grid-cols-2 gap-1.5">
-                                <button type="button" onclick="snapSelectedFilm('left')" class="py-1.5 rounded-xl bg-white border border-zinc-300 hover:border-brand-orange text-xs font-bold">อกซ้าย</button>
-                                <button type="button" onclick="snapSelectedFilm('right')" class="py-1.5 rounded-xl bg-white border border-zinc-300 hover:border-brand-orange text-xs font-bold">อกขวา</button>
-                                <button type="button" onclick="snapSelectedFilm('center')" class="py-1.5 rounded-xl bg-white border border-zinc-300 hover:border-brand-orange text-xs font-bold">กลางอก</button>
-                                <button type="button" onclick="snapSelectedFilm('back')" class="py-1.5 rounded-xl bg-white border border-zinc-300 hover:border-brand-orange text-xs font-bold">ด้านหลัง (กลาง)</button>
-                            </div>
-                        </div>
-
-                        <!-- Active Films Layer List -->
-                        <div class="space-y-1.5">
-                            <div class="text-xs font-bold text-zinc-600 flex justify-between">
-                                <span>ฟิล์มบน Mock-up (<span id="mockup-layer-count">0</span> ชิ้น)</span>
-                                <button type="button" onclick="clearMockupFilms()" class="text-[11px] text-red-500 hover:underline">ล้างทั้งหมด</button>
-                            </div>
-                            <div id="mockup-layers-list" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
-                        </div>
-                    </div>
-
-                    <div class="flex gap-2 pt-2 border-t border-zinc-200">
-                        <button type="button" onclick="closeModal('preview-modal')" class="flex-1 py-2.5 rounded-xl bg-zinc-100 font-bold text-xs sm:text-sm">ปิด</button>
-                        <button type="button" onclick="addMockupToCart()" class="flex-1 py-2.5 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-xs sm:text-sm shadow">เพิ่มทั้งหมดลงตะกร้า</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 7. Cashier Login Modal -->
-    <div id="cashier-login-modal" class="hidden fixed inset-0 z-[110] bg-black/80 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl">
-            <div class="bg-brand-black text-white px-5 py-5 flex flex-col items-center text-center space-y-2 relative">
-                <button type="button" onclick="closeModal('cashier-login-modal')" class="absolute right-4 top-4 text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-                <div class="w-12 h-12 rounded-2xl bg-brand-orange flex items-center justify-center shadow border border-orange-400">
-                    <svg viewBox="0 0 64 64" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M10 14H54V23H37V52H27V23H10V14Z" fill="white"/>
-                        <circle cx="51" cy="30" r="4.5" fill="#111111"/>
-                    </svg>
-                </div>
-                <h3 class="font-display font-black text-lg">TUM<span class="text-brand-orange">-LAB</span> CASHIER</h3>
-                <p class="text-xs text-zinc-400">กรุณาใส่รหัสผ่าน (PIN) เพื่อเข้าใช้งานหน้าแคชเชียร์</p>
-            </div>
-            <div class="p-5 space-y-3.5">
-                <div>
-                    <label class="block text-xs font-bold text-zinc-700 mb-1">รหัสผ่านแคชเชียร์ (ค่าเริ่มต้น: 1234)</label>
-                    <input type="password" id="cashier-pin-input" onkeydown="if(event.key==='Enter') submitCashierLogin()" placeholder="••••" class="w-full px-4 py-3 rounded-xl border-2 border-zinc-300 focus:border-brand-orange outline-none text-center font-display font-black text-xl tracking-widest">
-                </div>
-                <div id="cashier-login-error" class="hidden text-xs font-bold text-red-600 text-center bg-red-50 border border-red-200 rounded-xl py-2">รหัสผ่านไม่ถูกต้อง กรุณาลองอีกครั้ง</div>
-                <button type="button" onclick="submitCashierLogin()" class="w-full py-3 rounded-2xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-sm shadow transition">เข้าสู่ระบบแคชเชียร์</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 2. Cash Payment Modal -->
-    <div id="cash-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl">
-            <div class="bg-emerald-600 text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-bold text-sm flex items-center gap-2">
-                    <i data-lucide="banknote" class="w-4 h-4"></i>
-                    รับชำระเงินสด — คิว <span id="cash-modal-queue"></span>
-                </h3>
-                <button type="button" onclick="closeModal('cash-modal')" class="text-emerald-100 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <div class="p-5 space-y-3.5">
-                <div class="flex justify-between items-baseline bg-zinc-50 px-3.5 py-2.5 rounded-2xl border border-zinc-200">
-                    <span class="text-xs font-bold text-zinc-600">ยอดสุทธิรวม VAT 7%</span>
-                    <span id="cash-modal-total" class="font-display font-black text-lg text-zinc-800">฿0.00</span>
-                </div>
-
-                <!-- Cash Rounding Mode Selector -->
-                <div class="space-y-1.5">
-                    <label class="block text-xs font-bold text-zinc-700">รูปแบบการปัดเศษเงินสด (Rounding)</label>
-                    <div class="grid grid-cols-3 gap-1.5" id="cash-rounding-selector">
-                        <button type="button" data-mode="floor" onclick="setCashRoundingMode('floor')" class="cr-btn py-2 px-1 rounded-xl border-2 text-[11px] font-bold transition leading-tight">
-                            ปัดลงบาทเต็ม<br><span class="text-[10px] font-normal opacity-80">(แนะนำ)</span>
-                        </button>
-                        <button type="button" data-mode="round" onclick="setCashRoundingMode('round')" class="cr-btn py-2 px-1 rounded-xl border-2 text-[11px] font-bold transition leading-tight">
-                            ปัดหลัก 0.50<br><span class="text-[10px] font-normal opacity-80">(≥.50 ขึ้น)</span>
-                        </button>
-                        <button type="button" data-mode="exact" onclick="setCashRoundingMode('exact')" class="cr-btn py-2 px-1 rounded-xl border-2 text-[11px] font-bold transition leading-tight">
-                            ไม่ปัดเศษ<br><span class="text-[10px] font-normal opacity-80">(ตามจริง)</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Rounding Diff & Final Cash Payable -->
-                <div class="bg-orange-50/70 border border-orange-200 rounded-2xl p-3 space-y-1.5">
-                    <div class="flex justify-between items-center text-xs">
-                        <span class="font-semibold text-zinc-600">ส่วนต่างปัดเศษ (Rounding)</span>
-                        <span id="cash-rounding-diff" class="font-display font-bold text-zinc-700">฿0.00</span>
-                    </div>
-                    <div class="flex justify-between items-baseline pt-1 border-t border-orange-200/70">
-                        <span class="text-xs font-extrabold text-brand-black">ยอดรับเงินสดจริง</span>
-                        <span id="cash-payable-display" class="font-display font-black text-2xl text-brand-orange">฿0.00</span>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-zinc-700 mb-1">รับเงินสดมา (บาท)</label>
-                    <input type="number" step="0.01" id="cash-received-input" oninput="calcCashChange()" class="w-full px-4 py-2.5 rounded-xl border-2 border-zinc-300 focus:border-emerald-600 outline-none font-display font-black text-lg text-center">
-                </div>
-                <div class="grid grid-cols-4 gap-2">
-                    <button type="button" onclick="setQuickCash('exact')" class="py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-xs font-bold">พอดี</button>
-                    <button type="button" onclick="setQuickCash(100)" class="py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-xs font-bold">฿100</button>
-                    <button type="button" onclick="setQuickCash(500)" class="py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-xs font-bold">฿500</button>
-                    <button type="button" onclick="setQuickCash(1000)" class="py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-xs font-bold">฿1,000</button>
-                </div>
-                <div class="flex justify-between items-baseline bg-emerald-50 p-3 rounded-2xl border border-emerald-200">
-                    <span class="text-xs font-bold text-emerald-900">เงินทอน</span>
-                    <span id="cash-change-display" class="font-display font-black text-2xl text-emerald-700">฿0.00</span>
-                </div>
-                <button type="button" id="btn-confirm-cash" onclick="confirmCashPayment()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-sm shadow">ยืนยันรับเงินสด</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 3. Slip Comparison Modal (Cashier) -->
-    <div id="slip-compare-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl my-auto">
-            <div class="bg-brand-black text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
-                    <i data-lucide="receipt" class="w-4 h-4 text-brand-orange"></i>
-                    เปรียบเทียบสลิปกับยอดบิล — คิว <span id="sc-queue-number"></span>
-                </h3>
-                <button type="button" onclick="closeModal('slip-compare-modal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-zinc-200">
-                <!-- Left: Full Slip Image -->
-                <div class="p-4 sm:p-5 bg-zinc-50 flex flex-col items-center justify-center space-y-2">
-                    <div class="text-xs font-bold text-zinc-500">ภาพสลิปที่ลูกค้าแนบ</div>
-                    <div id="sc-image-container" class="w-full max-h-[380px] overflow-auto rounded-2xl border border-zinc-200 bg-white flex items-center justify-center p-2"></div>
-                </div>
-                <!-- Right: Order Breakdown & Actions -->
-                <div class="p-4 sm:p-5 flex flex-col justify-between space-y-4">
-                    <div class="space-y-3 text-xs sm:text-sm">
-                        <div class="flex items-center justify-between">
-                            <span class="font-bold text-zinc-500">สถานะการตรวจสลิป</span>
-                            <span id="sc-status-badge"></span>
-                        </div>
-                        <div class="bg-zinc-50 rounded-2xl p-3 border border-zinc-200 space-y-1.5">
-                            <div class="flex justify-between"><span class="text-zinc-500">เลขอ้างอิง (Ref):</span><span id="sc-trans-ref" class="font-mono font-bold"></span></div>
-                            <div class="flex justify-between"><span class="text-zinc-500">ลูกค้า:</span><span id="sc-customer" class="font-bold"></span></div>
-                            <div class="flex justify-between"><span class="text-zinc-500">เวลาที่แนบ:</span><span id="sc-time" class="font-semibold"></span></div>
-                        </div>
-                        <div class="bg-white rounded-2xl p-3 border border-zinc-200 space-y-1.5">
-                            <div class="flex justify-between"><span class="text-zinc-600">ยอดในสลิปที่อ่านได้:</span><span id="sc-slip-amount" class="font-display font-black text-base text-brand-black"></span></div>
-                            <div class="flex justify-between"><span class="text-zinc-600">ยอดสุทธิบิล (รวม VAT 7%):</span><span id="sc-order-total" class="font-display font-black text-base text-brand-orange"></span></div>
-                            <div class="flex justify-between pt-1.5 border-t border-dashed border-zinc-300">
-                                <span class="font-bold">ส่วนต่าง (สลิป - บิล):</span>
-                                <span id="sc-diff" class="font-display font-black text-base"></span>
-                            </div>
-                        </div>
-                        <div id="sc-order-items" class="text-xs text-zinc-600 space-y-1 max-h-28 overflow-y-auto bg-zinc-50 rounded-xl p-2.5 border border-zinc-200"></div>
-                    </div>
-
-                    <!-- Cashier Decision Buttons -->
-                    <div class="space-y-2 pt-2 border-t border-zinc-200">
-                        <button type="button" onclick="cashierResolveSlip('verified')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow">
-                            <i data-lucide="check-circle" class="w-4 h-4"></i> ยืนยันโอนแมนนวล (ตรงยอดแล้ว)
-                        </button>
-                        <div class="grid grid-cols-2 gap-2">
-                            <button type="button" onclick="cashierResolveSlip('mismatch')" class="py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs">ทำเครื่องหมายยอดไม่ตรง</button>
-                            <button type="button" onclick="cashierResolveSlip('duplicate')" class="py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border border-zinc-300 font-bold text-xs">ปฏิเสธ / สลิปซ้ำ</button>
+                            <p class="text-[11px] text-zinc-500">เมื่ออัปโหลดรูปแล้ว หน้าบัตรคิวของลูกค้าจะแสดงรูป QR Code ของบริษัทให้อัตโนมัติ (ซิงค์ผ่าน Firebase ทันที)</p>
                         </div>
                     </div>
                 </div>
@@ -1269,7 +1054,11 @@
         // ---------- DEFAULT DATA & STATE ----------
         const defaultSettings = {
             giftWrapFee: 30,
-            promptPayId: '0800000000',
+            bankName: 'ธนาคารกรุงศรี',
+            accountName: 'บจก.ทำมาหากิน2569',
+            accountNumber: '4241801323',
+            companyQrImg: '',
+            promptPayId: '4241801323',
             cashierPin: '1234'
         };
 
@@ -2173,10 +1962,38 @@
                     </div>
 
                     ${showQR ? `
-                        <div class="bg-zinc-50 border-2 border-emerald-500 rounded-2xl p-4 flex flex-col items-center space-y-2">
-                            <div class="text-xs font-extrabold text-emerald-700">สแกน PromptPay เพื่อชำระเงิน (${formatMoney(o.totalPrice)})</div>
-                            <div id="ticket-pp-qr" class="p-2 bg-white rounded-xl border border-zinc-200"></div>
-                            <div class="text-[11px] text-zinc-500">PromptPay: ${settings.promptPayId}</div>
+                        <div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-3 text-xs text-amber-950 flex items-start gap-2">
+                            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                            <div>
+                                <strong>แจ้งเตือนก่อนโอนเงิน:</strong> กรุณาตรวจสอบ <strong>ชื่อบัญชี (${settings.accountName || 'บจก.ทำมาหากิน2569'})</strong> และ <strong>ยอดสุทธิ (${formatMoney(o.totalPrice)})</strong> ให้ถูกต้องก่อนกดยืนยันการโอนเงินทุกครั้ง
+                            </div>
+                        </div>
+
+                        <div class="bg-zinc-50 border-2 border-emerald-500 rounded-2xl p-4 flex flex-col items-center space-y-3 text-center">
+                            <div class="space-y-0.5 w-full">
+                                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-300 text-amber-950 text-[11px] font-extrabold">
+                                    <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
+                                    ${settings.bankName || 'ธนาคารกรุงศรี'}
+                                </div>
+                                <div class="text-sm font-extrabold text-brand-black pt-1">${settings.accountName || 'บจก.ทำมาหากิน2569'}</div>
+                                <div class="flex items-center justify-center gap-2 pt-1">
+                                    <span class="font-display font-black text-xl tracking-wider text-brand-black">${settings.accountNumber || '4241801323'}</span>
+                                    <button type="button" onclick="copyBankAccount('${settings.accountNumber || '4241801323'}')" class="px-2.5 py-1 rounded-lg bg-brand-black hover:bg-zinc-800 text-white text-[11px] font-bold inline-flex items-center gap-1 transition">
+                                        <i data-lucide="copy" class="w-3 h-3"></i> คัดลอก
+                                    </button>
+                                </div>
+                            </div>
+
+                            ${settings.companyQrImg ? `
+                                <div class="p-2 bg-white rounded-2xl border border-zinc-200 shadow-sm">
+                                    <img src="${settings.companyQrImg}" alt="QR Code ชำระเงินของบริษัท" class="w-52 max-w-full h-auto object-contain rounded-xl">
+                                </div>
+                            ` : `
+                                <div class="w-full py-4 px-3 rounded-xl bg-white border border-dashed border-zinc-300 text-[11px] text-zinc-500">
+                                    กรุณาโอนเงินผ่านเลขที่บัญชีด้านบน<br><span class="text-zinc-400">(อยู่ระหว่างจัดเตรียมรูป QR Code ของบริษัท)</span>
+                                </div>
+                            `}
+                            <div class="text-xs font-extrabold text-emerald-700">ยอดที่ต้องโอน: ${formatMoney(o.totalPrice)}</div>
                         </div>
 
                         <!-- Slip Upload & Auto-Verify Box -->
@@ -2222,14 +2039,18 @@
                 </div>
             `;
 
-            if (showQR) {
-                new QRCode(document.getElementById('ticket-pp-qr'), {
-                    text: `promptpay://${settings.promptPayId}?amount=${Number(o.totalPrice).toFixed(2)}`,
-                    width: 160, height: 160
-                });
-            }
             lucide.createIcons();
         }
+
+        window.copyBankAccount = (accNo) => {
+            const tmp = document.createElement('input');
+            tmp.value = accNo || settings.accountNumber || '4241801323';
+            document.body.appendChild(tmp);
+            tmp.select();
+            document.execCommand('copy');
+            document.body.removeChild(tmp);
+            showToast(`คัดลอกเลขบัญชี ${tmp.value} แล้ว!`);
+        };
 
         window.handleCustomerSlipFile = (orderId, ev) => {
             const f = ev.target.files[0]; if (!f) return;
@@ -2704,18 +2525,56 @@
         };
 
         // ---------- INVENTORY & SETTINGS ----------
+        function renderCompanyQrPreview() {
+            const box = document.getElementById('setting-qr-preview');
+            if (!box) return;
+            if (settings.companyQrImg) {
+                box.innerHTML = `<img src="${settings.companyQrImg}" alt="Company QR" class="w-full h-full object-contain bg-white">`;
+            } else {
+                box.innerHTML = 'ยังไม่มีรูป QR';
+            }
+        }
+        window.handleCompanyQrUpload = (ev) => {
+            const f = ev.target.files?.[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => {
+                settings.companyQrImg = r.result;
+                saveJSON(KEYS.SETTINGS, settings);
+                renderCompanyQrPreview();
+                if (activeOrderId) renderActiveTicket();
+                showToast('อัปโหลดรูป QR Code ของบริษัทเรียบร้อยแล้ว');
+            };
+            r.readAsDataURL(f);
+        };
+        window.removeCompanyQr = () => {
+            settings.companyQrImg = '';
+            saveJSON(KEYS.SETTINGS, settings);
+            renderCompanyQrPreview();
+            if (activeOrderId) renderActiveTicket();
+            showToast('ลบรูป QR Code ของบริษัทแล้ว');
+        };
         function loadSettingsUI() {
+            document.getElementById('setting-bank-name').value = settings.bankName || 'ธนาคารกรุงศรี';
+            document.getElementById('setting-account-name').value = settings.accountName || 'บจก.ทำมาหากิน2569';
+            document.getElementById('setting-account-number').value = settings.accountNumber || '4241801323';
             document.getElementById('setting-gift-fee').value = settings.giftWrapFee;
-            document.getElementById('setting-promptpay').value = settings.promptPayId;
             const pinEl = document.getElementById('setting-cashier-pin');
             if (pinEl) pinEl.value = settings.cashierPin || '1234';
+            renderCompanyQrPreview();
         }
         window.saveStoreSettings = () => {
+            settings.bankName = document.getElementById('setting-bank-name').value.trim() || 'ธนาคารกรุงศรี';
+            settings.accountName = document.getElementById('setting-account-name').value.trim() || 'บจก.ทำมาหากิน2569';
+            settings.accountNumber = document.getElementById('setting-account-number').value.trim() || '4241801323';
+            settings.promptPayId = settings.accountNumber;
             settings.giftWrapFee = Number(document.getElementById('setting-gift-fee').value || 0);
-            settings.promptPayId = document.getElementById('setting-promptpay').value.trim();
             const newPin = document.getElementById('setting-cashier-pin')?.value.trim();
             if (newPin) settings.cashierPin = newPin;
-            saveJSON(KEYS.SETTINGS, settings); syncGiftWrapText(); showToast('บันทึกการตั้งค่าร้าน TUM-LAB เรียบร้อย');
+            saveJSON(KEYS.SETTINGS, settings);
+            syncGiftWrapText();
+            if (activeOrderId) renderActiveTicket();
+            showToast('บันทึกการตั้งค่าร้าน TUM-LAB เรียบร้อย');
         };
         function renderBlankStock() {
             document.getElementById('blank-stock-grid').innerHTML = products.map((p, idx) => `
