@@ -794,22 +794,23 @@
                         </div>
                         <div class="space-y-2">
                             <div class="text-xs font-bold text-zinc-700">รูป QR Code ชำระเงินของบริษัท (เพิ่มหรือเปลี่ยนย้อนหลังได้)</div>
-                            <div class="flex flex-wrap gap-2">
-                                <label class="px-3.5 py-2 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold cursor-pointer transition inline-flex items-center gap-1.5">
-                                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> อัปโหลดรูป QR Code
-                                    <input type="file" accept="image/*" class="hidden" onchange="handleCompanyQrUpload(event)">
-                                </label>
-                                <button type="button" onclick="removeCompanyQr()" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition">ลบรูป QR</button>
-                            </div>
-                            <p class="text-[11px] text-zinc-500">เมื่ออัปโหลดรูปแล้ว หน้าบัตรคิวของลูกค้าจะแสดงรูป QR Code ของบริษัทให้อัตโนมัติ (ซิงค์ผ่าน Firebase ทันที)</p>
-                        </div>
+                    <div class="text-[11px] font-bold text-zinc-500">รูป QR Code ชำระเงินของบริษัท (เพิ่มหรือเปลี่ยนย้อนหลังได้)</div>
+                    <div class="flex flex-wrap gap-2">
+                        <label class="px-3.5 py-2 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold cursor-pointer transition inline-flex items-center gap-1.5">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i> อัปโหลดรูป QR Code
+                            <input type="file" accept="image/*" class="hidden" onchange="handleCompanyQrUpload(event)">
+                        </label>
+                        <button type="button" onclick="removeCompanyQr()" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition">ลบรูป QR</button>
                     </div>
+                    <p class="text-[11px] text-zinc-500">เมื่ออัปโหลดรูปแล้ว หน้าบัตรคิวของลูกค้าจะแสดงรูป QR Code ของบริษัทให้อัตโนมัติ (ซิงค์ผ่าน Firebase ทันที)</p>
                 </div>
             </div>
         </div>
     </div>
+</section>
+</main>
 
-    <!-- 4. Design Inventory Modal -->
+<!-- 4. Design Inventory Modal -->
     <div id="design-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
             <div class="bg-brand-black text-white px-5 py-3.5 flex items-center justify-between">
@@ -2629,10 +2630,35 @@
         // ---------- SHARE QR MODAL ----------
         window.openShareQrModal = () => {
             const custUrl = `${window.location.href.split('?')[0]}?mode=customer`;
-            document.getElementById('share-link-input').value = custUrl;
-            const box = document.getElementById('share-qrcode-box'); box.innerHTML = '';
-            new QRCode(box, { text: custUrl, width: 180, height: 180 });
-            document.getElementById('share-qr-modal').classList.remove('hidden');
+            const inputEl = document.getElementById('share-link-input');
+            const box = document.getElementById('share-qrcode-box');
+            const modal = document.getElementById('share-qr-modal');
+            if (!modal || !box) return;
+
+            if (inputEl) inputEl.value = custUrl;
+            box.innerHTML = '';
+
+            try {
+                if (typeof QRCode !== 'undefined') {
+                    new QRCode(box, { text: custUrl, width: 180, height: 180 });
+                } else {
+                    const img = document.createElement('img');
+                    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(custUrl)}`;
+                    img.alt = 'QR Code สำหรับลูกค้าสแกน';
+                    img.className = 'w-[180px] h-[180px] rounded-xl';
+                    box.appendChild(img);
+                }
+            } catch (err) {
+                console.warn('QR Code render error:', err);
+                const img = document.createElement('img');
+                img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(custUrl)}`;
+                img.alt = 'QR Code สำหรับลูกค้าสแกน';
+                img.className = 'w-[180px] h-[180px] rounded-xl';
+                box.appendChild(img);
+            }
+
+            modal.classList.remove('hidden');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         };
         window.copyShareLink = () => { const el = document.getElementById('share-link-input'); el.select(); document.execCommand('copy'); showToast('คัดลอกลิงก์ลูกค้าแล้ว!'); };
 
