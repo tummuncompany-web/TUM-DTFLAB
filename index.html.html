@@ -1169,6 +1169,33 @@
         </div>
     </div>
 
+    <!-- 11. Share QR Code Modal (For Customers to Scan) -->
+    <div id="share-qr-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xs w-full overflow-hidden shadow-2xl text-center">
+            <div class="bg-brand-black text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i data-lucide="qr-code" class="w-4 h-4 text-brand-orange"></i>
+                    QR Code สำหรับลูกค้าสแกน
+                </h3>
+                <button type="button" onclick="closeModal('share-qr-modal')" class="text-zinc-400 hover:text-white transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="flex justify-center">
+                    <div id="share-qrcode-box" class="p-3 bg-white rounded-2xl border-2 border-zinc-200 shadow-sm flex items-center justify-center min-w-[204px] min-h-[204px]"></div>
+                </div>
+                <p class="text-xs text-zinc-500 leading-relaxed">ให้ลูกค้าสแกนเพื่อเข้าสู่หน้าสั่งสินค้าโดยตรง<br>(ซ่อนแท็บแคชเชียร์ให้อัตโนมัติ)</p>
+                <div class="flex gap-1.5">
+                    <input type="text" id="share-link-input" readonly class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-zinc-300 bg-zinc-50 text-[11px] font-mono text-zinc-700 focus:outline-none">
+                    <button type="button" onclick="copyShareLink()" class="px-3.5 py-2 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold shrink-0 transition shadow">
+                        คัดลอก
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notification -->
     <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] bg-brand-black text-white px-5 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2">
         <i data-lucide="bell" class="w-4 h-4 text-brand-orange"></i>
