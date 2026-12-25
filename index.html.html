@@ -806,9 +806,192 @@
                 </div>
             </div>
         </div>
+
+        <!-- Blank Product Stock -->
+        <div class="space-y-3">
+            <h3 class="font-bold text-base flex items-center gap-2">
+                <i data-lucide="shirt" class="w-4 h-4 text-brand-orange"></i>
+                จัดการสินค้าเปล่า (ราคา / รูปภาพจริง / สี / ไซส์)
+            </h3>
+            <div id="blank-stock-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Designs Stock -->
+        <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i data-lucide="layers" class="w-4 h-4 text-brand-orange"></i>
+                    จัดการลายฟิล์ม (DTF / PAT / VEL)
+                </h3>
+                <button type="button" onclick="openDesignModal('')" class="px-3.5 py-2 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold flex items-center gap-1.5 shadow transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i> เพิ่มลายใหม่
+                </button>
+            </div>
+            <div id="inventory-designs-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+        </div>
     </div>
 </section>
 </main>
+
+<!-- ==================== MODALS ==================== -->
+
+<!-- 1. Cashier Login Modal -->
+<div id="cashier-login-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xs w-full overflow-hidden shadow-2xl">
+        <div class="bg-brand-black text-white px-5 py-4 flex items-center justify-between">
+            <h3 class="font-bold text-sm flex items-center gap-2">
+                <i data-lucide="lock" class="w-4 h-4 text-brand-orange"></i>
+                เข้าสู่ระบบแคชเชียร์
+            </h3>
+            <button type="button" onclick="closeModal('cashier-login-modal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-5 space-y-3">
+            <label class="block text-xs font-bold text-zinc-600">กรอกรหัสผ่าน PIN (ค่าเริ่มต้น: 1234)</label>
+            <input type="password" id="cashier-pin-input" onkeydown="if(event.key==='Enter') submitCashierLogin()" placeholder="••••" class="w-full px-4 py-2.5 rounded-xl border border-zinc-300 focus:border-brand-orange focus:outline-none text-center font-display font-black text-xl tracking-widest">
+            <div id="cashier-login-error" class="hidden text-xs font-bold text-red-600 text-center">รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่</div>
+            <button type="button" onclick="submitCashierLogin()" class="w-full py-2.5 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-sm shadow transition">เข้าสู่ระบบ</button>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Interactive Multi-Film Mock-up Modal -->
+<div id="preview-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div class="bg-brand-black text-white px-5 py-3.5 flex items-center justify-between sticky top-0 z-10">
+            <h3 class="font-bold text-sm flex items-center gap-2">
+                <i data-lucide="layers" class="w-4 h-4 text-brand-orange"></i>
+                จำลองวางลายบนสินค้า (Mock-up)
+            </h3>
+            <button type="button" onclick="closeModal('preview-modal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4">
+            <!-- Stage -->
+            <div class="md:col-span-7 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex bg-zinc-100 p-1 rounded-xl">
+                        <button type="button" id="mockup-side-front" onclick="setMockupSide('front')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-black text-white">ด้านหน้า</button>
+                        <button type="button" id="mockup-side-back" onclick="setMockupSide('back')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600">ด้านหลัง</button>
+                    </div>
+                    <div class="flex gap-1 text-[11px] font-bold">
+                        <button type="button" onclick="snapSelectedFilm('left')" class="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200">อกซ้าย</button>
+                        <button type="button" onclick="snapSelectedFilm('center')" class="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200">กลางอก</button>
+                        <button type="button" onclick="snapSelectedFilm('right')" class="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200">อกขวา</button>
+                        <button type="button" onclick="snapSelectedFilm('back')" class="px-2 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200">หลัง</button>
+                    </div>
+                </div>
+                <div id="preview-stage" class="relative w-full aspect-[4/5] bg-zinc-50 border-2 border-dashed border-zinc-300 rounded-2xl overflow-hidden"></div>
+                <div id="preview-details" class="text-[11px] text-zinc-600 bg-zinc-50 p-2.5 rounded-xl border border-zinc-200"></div>
+            </div>
+
+            <!-- Controls -->
+            <div class="md:col-span-5 flex flex-col gap-3">
+                <div class="space-y-2">
+                    <label class="block text-xs font-bold text-zinc-700">ค้นหาและเพิ่มฟิล์มลงบนเสื้อ</label>
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="mockup-search-design-input" oninput="renderMockupDesignSearch()" placeholder="พิมพ์รหัสลาย เช่น DTF-001, PAT, VEL..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-zinc-300 text-xs focus:border-brand-orange focus:outline-none">
+                    </div>
+                    <div id="mockup-search-results" class="max-h-36 overflow-y-auto space-y-1.5 pr-1"></div>
+                </div>
+
+                <div class="space-y-2 flex-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-zinc-700">ฟิล์มที่วางอยู่ (<span id="mockup-layer-count">0</span>)</span>
+                        <button type="button" onclick="clearMockupFilms()" class="text-[11px] font-bold text-red-600 hover:underline">ล้างทั้งหมด</button>
+                    </div>
+                    <div id="mockup-layers-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-1"></div>
+                </div>
+
+                <button type="button" onclick="addMockupToCart()" class="w-full py-3 rounded-2xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                    <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                    เพิ่มชุด Mock-up ลงตะกร้า
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Cash Payment Modal -->
+<div id="cash-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl">
+        <div class="bg-emerald-600 text-white px-5 py-3.5 flex items-center justify-between">
+            <h3 class="font-bold text-sm flex items-center gap-2">
+                <i data-lucide="banknote" class="w-4 h-4"></i>
+                รับชำระเงินสด — คิว <span id="cash-modal-queue" class="font-display font-black">-</span>
+            </h3>
+            <button type="button" onclick="closeModal('cash-modal')" class="text-emerald-100 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-5 space-y-3">
+            <div class="flex justify-between text-xs text-zinc-600">
+                <span>ยอดสุทธิตามบิล (VAT 7%)</span>
+                <span id="cash-modal-total" class="font-display font-bold text-brand-black">฿0.00</span>
+            </div>
+            <div id="cash-rounding-selector" class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-mode="floor" onclick="setCashRoundingMode('floor')" class="cr-btn py-2 px-1 rounded-xl border-2 text-[11px] font-bold">ปัดลง</button>
+                <button type="button" data-mode="exact" onclick="setCashRoundingMode('exact')" class="cr-btn py-2 px-1 rounded-xl border-2 text-[11px] font-bold">ตามจริง</button>
+                <button type="button" data-mode="round" onclick="setCashRoundingMode('round')" class="cr-btn py-2 px-1 rounded-xl border-2 text-[11px] font-bold">ปัดเศษ</button>
+            </div>
+            <div class="flex justify-between text-xs">
+                <span class="text-zinc-500">ส่วนต่างปัดเศษ</span>
+                <span id="cash-rounding-diff" class="font-display font-bold">฿0.00</span>
+            </div>
+            <div class="bg-zinc-50 rounded-2xl p-3 flex justify-between items-baseline border border-zinc-200">
+                <span class="text-xs font-bold">ยอดต้องชำระจริง</span>
+                <span id="cash-payable-display" class="font-display font-black text-xl text-brand-orange">฿0.00</span>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-zinc-600 mb-1">รับเงินมา (บาท)</label>
+                <input type="number" id="cash-received-input" oninput="calcCashChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 font-display font-black text-lg text-right focus:border-emerald-500 focus:outline-none">
+                <div class="grid grid-cols-4 gap-1.5 mt-2 text-xs font-bold">
+                    <button type="button" onclick="setQuickCash('exact')" class="py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200">พอดี</button>
+                    <button type="button" onclick="setQuickCash(100)" class="py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200">100</button>
+                    <button type="button" onclick="setQuickCash(500)" class="py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200">500</button>
+                    <button type="button" onclick="setQuickCash(1000)" class="py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200">1,000</button>
+                </div>
+            </div>
+            <div class="flex justify-between items-baseline pt-2 border-t border-zinc-100">
+                <span class="text-xs font-bold text-zinc-600">เงินทอน</span>
+                <span id="cash-change-display" class="font-display font-black text-xl text-emerald-600">฿0.00</span>
+            </div>
+            <button type="button" id="btn-confirm-cash" onclick="confirmCashPayment()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-sm shadow transition">ยืนยันรับเงินสด</button>
+        </div>
+    </div>
+</div>
+
+<!-- 4. Slip Compare Modal -->
+<div id="slip-compare-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div class="bg-brand-black text-white px-5 py-3.5 flex items-center justify-between sticky top-0 z-10">
+            <h3 class="font-bold text-sm flex items-center gap-2">
+                <i data-lucide="receipt" class="w-4 h-4 text-brand-orange"></i>
+                ตรวจสอบสลิปเทียบยอด — คิว <span id="sc-queue-number" class="font-display font-black text-brand-orange">-</span>
+            </h3>
+            <button type="button" onclick="closeModal('slip-compare-modal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div id="sc-image-container" class="bg-zinc-50 border border-zinc-200 rounded-2xl p-2 flex items-center justify-center min-h-[220px]"></div>
+            <div class="space-y-3 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="font-bold text-zinc-500">สถานะ</span>
+                    <span id="sc-status-badge"></span>
+                </div>
+                <div class="flex justify-between"><span class="text-zinc-500">Ref:</span><span id="sc-trans-ref" class="font-mono font-bold"></span></div>
+                <div class="flex justify-between"><span class="text-zinc-500">ลูกค้า:</span><span id="sc-customer" class="font-bold"></span></div>
+                <div class="flex justify-between"><span class="text-zinc-500">เวลาส่ง:</span><span id="sc-time"></span></div>
+                <div class="border-t border-zinc-200 pt-2 space-y-1">
+                    <div class="flex justify-between"><span>ยอดในสลิป</span><span id="sc-slip-amount" class="font-display font-bold"></span></div>
+                    <div class="flex justify-between"><span>ยอดบิล (VAT 7%)</span><span id="sc-order-total" class="font-display font-bold text-brand-orange"></span></div>
+                    <div class="flex justify-between items-baseline"><span>ส่วนต่าง</span><span id="sc-diff" class="font-display font-black text-base"></span></div>
+                </div>
+                <div id="sc-order-items" class="bg-zinc-50 rounded-xl p-2.5 border border-zinc-200 space-y-0.5 text-[11px]"></div>
+                <div class="grid grid-cols-2 gap-2 pt-2">
+                    <button type="button" onclick="cashierResolveSlip('verified')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">อนุมัติ (ชำระแล้ว)</button>
+                    <button type="button" onclick="cashierResolveSlip('duplicate')" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold">ปฏิเสธ / สลิปซ้ำ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- 4. Design Inventory Modal -->
     <div id="design-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
