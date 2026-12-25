@@ -652,6 +652,9 @@
                     <button type="button" onclick="exportSlipAuditCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow shrink-0">
                         <i data-lucide="download" class="w-4 h-4"></i> ส่งออก CSV สลิป
                     </button>
+                    <button type="button" onclick="clearAllSlipAudits()" class="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i> ล้างรายการสลิปทั้งหมด
+                    </button>
                 </div>
 
                 <!-- Slip Audit Table -->
@@ -660,12 +663,12 @@
                         <table class="w-full text-left text-xs sm:text-sm">
                             <thead class="bg-zinc-50 border-b border-zinc-200 text-zinc-600 font-bold">
                                 <tr>
-                                    <th class="px-4 py-3 whitespace-nowrap">รูปสลิป</th>
+                                    <th class="px-4 py-3 whitespace-nowrap">สลิป</th>
                                     <th class="px-4 py-3 whitespace-nowrap">วัน-เวลา</th>
                                     <th class="px-4 py-3 whitespace-nowrap">คิว / ลูกค้า</th>
                                     <th class="px-4 py-3 whitespace-nowrap">Ref</th>
                                     <th class="px-4 py-3 text-right whitespace-nowrap">ยอดสลิป</th>
-                                    <th class="px-4 py-3 text-right whitespace-nowrap">ยอดบิล (VAT 7%)</th>
+                                    <th class="px-4 py-3 text-right whitespace-nowrap">ยอดบิล</th>
                                     <th class="px-4 py-3 text-right whitespace-nowrap">ส่วนต่าง</th>
                                     <th class="px-4 py-3 text-center whitespace-nowrap">สถานะ</th>
                                     <th class="px-4 py-3 text-center whitespace-nowrap">จัดการ</th>
@@ -679,17 +682,18 @@
 
             <!-- PANEL 3: REPORTS & BEST SELLERS -->
             <div id="cashier-panel-reports" class="hidden space-y-5">
-                <div class="bg-white rounded-3xl p-4 sm:p-5 border border-zinc-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <!-- Report Filter Bar -->
+                <div class="bg-white rounded-3xl p-4 sm:p-5 border border-zinc-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="flex flex-wrap items-center gap-2">
                         <div class="flex bg-zinc-100 p-1 rounded-xl">
-                            <button id="report-mode-daily" onclick="setReportMode('daily')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-black text-white">รายวัน</button>
-                            <button id="report-mode-monthly" onclick="setReportMode('monthly')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600">รายเดือน</button>
+                            <button type="button" id="report-mode-daily" onclick="setReportMode('daily')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-black text-white">รายวัน</button>
+                            <button type="button" id="report-mode-monthly" onclick="setReportMode('monthly')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600">รายเดือน</button>
                         </div>
-                        <input type="date" id="report-date-input" onchange="renderReports()" class="px-3 py-2 rounded-xl border border-zinc-300 text-xs sm:text-sm font-bold">
-                        <input type="month" id="report-month-input" onchange="renderReports()" class="hidden px-3 py-2 rounded-xl border border-zinc-300 text-xs sm:text-sm font-bold">
+                        <input type="date" id="report-date-input" onchange="renderReports()" class="px-3 py-2 rounded-xl border border-zinc-300 text-xs sm:text-sm font-bold bg-white">
+                        <input type="month" id="report-month-input" onchange="renderReports()" class="hidden px-3 py-2 rounded-xl border border-zinc-300 text-xs sm:text-sm font-bold bg-white">
                     </div>
-                    <button type="button" onclick="exportReportCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow">
-                        <i data-lucide="download" class="w-4 h-4"></i> ส่งออก CSV (Excel)
+                    <button type="button" onclick="exportReportCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow shrink-0">
+                        <i data-lucide="download" class="w-4 h-4"></i> ส่งออก CSV รายงานขาย
                     </button>
                 </div>
 
@@ -2547,8 +2551,34 @@
                     <td class="px-4 py-2.5 text-right font-display font-bold text-brand-orange">${formatMoney(s.orderTotal)}</td>
                     <td class="px-4 py-2.5 text-right font-display font-bold ${s.diffAmount === 0 ? 'text-emerald-600' : (s.diffAmount === null ? 'text-zinc-400' : 'text-red-600')}">${s.diffAmount === null ? '-' : (s.diffAmount === 0 ? '0.00' : (s.diffAmount > 0 ? `+${s.diffAmount.toFixed(2)}` : s.diffAmount.toFixed(2)))}</td>
                     <td class="px-4 py-2.5 text-center">${slipStatusBadgeHTML(s.status)}</td>
-                    <td class="px-4 py-2.5 text-center"><button type="button" onclick="openSlipCompareModal('${s.id}')" class="px-3 py-1.5 rounded-lg bg-brand-black hover:bg-zinc-800 text-white text-xs font-bold whitespace-nowrap">ดูสลิปเต็ม</button></td>
+                    <td class="px-4 py-2.5 text-center">
+                        <div class="inline-flex items-center gap-1">
+                            <button type="button" onclick="openSlipCompareModal('${s.id}')" class="px-3 py-1.5 rounded-lg bg-brand-black hover:bg-zinc-800 text-white text-xs font-bold whitespace-nowrap">ดูสลิปเต็ม</button>
+                            <button type="button" onclick="deleteSlipAudit('${s.id}')" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition" title="ลบรายการนี้">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </td>
                 </tr>`).join('') || `<tr><td colspan="9" class="px-4 py-10 text-center text-zinc-400">ไม่พบรายการสลิปตามเงื่อนไขที่เลือก</td></tr>`;
+            lucide.createIcons();
+        };
+
+        window.deleteSlipAudit = (slipId) => {
+            slipAudits = slipAudits.filter(s => s.id !== slipId);
+            saveJSON(KEYS.SLIPS, slipAudits);
+            renderSlipAudits();
+            renderCashierOrders();
+            updateSlipAlertBadge();
+            showToast('ลบรายการสลิปเรียบร้อยแล้ว');
+        };
+
+        window.clearAllSlipAudits = () => {
+            slipAudits = [];
+            saveJSON(KEYS.SLIPS, slipAudits);
+            renderSlipAudits();
+            renderCashierOrders();
+            updateSlipAlertBadge();
+            showToast('ล้างรายการสลิปทดสอบทั้งหมดเรียบร้อยแล้ว');
         };
 
         window.openSlipCompareModal = (slipId) => {
@@ -2847,12 +2877,13 @@
 
         // ---------- INIT ----------
         const ymd = getTodayYMD();
-        document.getElementById('report-date-input').value = ymd;
-        document.getElementById('report-month-input').value = ymd.slice(0, 7);
-        document.getElementById('slip-month-filter').value = ymd.slice(0, 7);
-
-        // ---------- 10-MINUTE ORDER SESSION TIMER ----------
-        const SESSION_DURATION_SEC = 10 * 60; // 10 นาที
+        const repDateEl = document.getElementById('report-date-input');
+        const repMonthEl = document.getElementById('report-month-input');
+        const slipMonthEl = document.getElementById('slip-month-filter');
+        if (repDateEl) repDateEl.value = ymd;
+        if (repMonthEl) repMonthEl.value = ymd.slice(0, 7);
+        if (slipMonthEl) slipMonthEl.value = ymd.slice(0, 7);
+        const SESSION_DURATION_SEC = 10 * 60;
         let sessionRemainingSec = SESSION_DURATION_SEC;
         let sessionTimerInterval = null;
 
