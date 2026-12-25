@@ -2815,11 +2815,8 @@
                     sessionRemainingSec = 0;
                     clearInterval(sessionTimerInterval);
                     updateSessionTimerUI();
-                    // ล้างตะกร้าและเปิดหน้าต่างแจ้งหมดเวลา
-                    cart = [];
-                    filmPressService = false;
-                    mockupFilms = [];
-                    renderCart();
+                    // ล้างตะกร้า ข้อมูลที่กรอกค้าง และรายการบัตรคิวเดิมบนเครื่องนี้ทั้งหมด
+                    clearCustomerSessionData();
                     document.getElementById('session-expired-modal')?.classList.remove('hidden');
                     lucide.createIcons();
                     return;
@@ -2828,8 +2825,42 @@
             }, 1000);
         }
 
+        function clearCustomerSessionData() {
+            cart = [];
+            filmPressService = false;
+            mockupFilms = [];
+            selectedMockupFilmId = null;
+            activeOrderId = null;
+            myTicketIds = [];
+            try { localStorage.removeItem(KEYS.MY_TICKETS); } catch {}
+
+            // ล้างช่องกรอกข้อมูลลูกค้าและช่องค้นหา
+            const idsToClear = ['customer-nickname', 'customer-phone', 'customer-note', 'ticket-search-input'];
+            idsToClear.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            const tCb = document.getElementById('temp-press-service');
+            const cCb = document.getElementById('cart-press-checkbox');
+            const gCb = document.getElementById('temp-gift-wrap');
+            if (tCb) tCb.checked = false;
+            if (cCb) cCb.checked = false;
+            if (gCb) gCb.checked = false;
+
+            // รีเซ็ตจำนวนชิ้นและค่าเริ่มต้นหน้าสั่งสินค้า
+            temp.qty = 1;
+            temp.giftWrap = false;
+            temp.designCat = 'ALL';
+            renderBuilder();
+            renderCart();
+            updateTicketBadges();
+            renderMyTicketsBar();
+            renderActiveTicket();
+        }
+
         window.resetOrderSession = () => {
             closeModal('session-expired-modal');
+            clearCustomerSessionData();
             startNewOrder();
             startOrderSessionTimer();
             showToast('เริ่มรอบสั่งออเดอร์ใหม่แล้ว (10 นาที)');
