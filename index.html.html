@@ -2542,7 +2542,8 @@
                 new RegExp(`0?${oDay}\\s*${oEnM}[a-z]*\\.?\\s*(?:${oYearAD}|${oYearAD2}|${oYearBE}|${oYearBE2})`, 'i').test(lowerOcr) ||
                 // รูปแบบตัวเลข เช่น 26/12/2569, 26-12-2026, 26/12/69
                 new RegExp(`0?${oDay}[/\\-.]0?${oMonth}[/\\-.](?:${oYearBE}|${oYearAD}|${oYearBE2}|${oYearAD2})`).test(ocrText) ||
-                // fallback กรณี OCR อ่านเดือน/ปีได้แต่ตกบางตัวอักษร
+                // fallback กรณี OCR อ่านเดือน/ปีได้ หรืออ่านสลิปสีอ่อน (MAKE by KBank) เห็นวันกับปีอยู่ใกล้กัน
+                new RegExp(`0?${oDay}[^0-9\\n]{1,8}(?:${oYearBE}|${oYearAD})`).test(ocrText) ||
                 (ocrText.includes(`${dPad}/${mPad}`) || ocrText.includes(`${oDay}/${oMonth}`) || (compactOcr.includes(oThMNoDot) && (compactOcr.includes(String(oYearBE)) || compactOcr.includes(oYearBE2))));
 
             // ตรวจเวลาโอน (HH:MM) เทียบกับเวลาปัจจุบันที่แนบสลิป ต้องห่างกันไม่เกิน 10 นาที
