@@ -1251,9 +1251,9 @@
         };
 
         const defaultProducts = [
-            { id: 'tshirt', name: 'เสื้อยืดคอกลม Cotton', price: 199, colors: ['ขาว', 'ดำ', 'เทา', 'ครีม'], sizes: ['S', 'M', 'L', 'XL', '2XL'], img: '', maxW: 36, maxH: 48 },
-            { id: 'tote', name: 'กระเป๋าผ้าแคนวาส', price: 129, colors: ['ขาว', 'ดำ'], sizes: ['Free Size'], img: '', maxW: 30, maxH: 35 },
-            { id: 'polo', name: 'เสื้อโปโล', price: 249, colors: ['ขาว', 'ดำ', 'กรม'], sizes: ['S', 'M', 'L', 'XL'], img: '', maxW: 36, maxH: 48 }
+            { id: 'tshirt', name: 'เสื้อยืดคอกลม Cotton', price: 199, colors: ['ขาว', 'ดำ', 'เทา', 'ครีม'], sizes: ['S', 'M', 'L', 'XL', '2XL'], sizeSpecs: { S: 'อก 34"', M: 'อก 38"', L: 'อก 42"', XL: 'อก 46"', '2XL': 'อก 50"' }, colorImgs: {}, img: '', maxW: 36, maxH: 48 },
+            { id: 'tote', name: 'กระเป๋าผ้าแคนวาส', price: 129, colors: ['ขาว', 'ดำ'], sizes: ['Free Size'], sizeSpecs: { 'Free Size': '14×16"' }, colorImgs: {}, img: '', maxW: 30, maxH: 35 },
+            { id: 'polo', name: 'เสื้อโปโล', price: 249, colors: ['ขาว', 'ดำ', 'กรม'], sizes: ['S', 'M', 'L', 'XL'], sizeSpecs: { S: 'อก 36"', M: 'อก 40"', L: 'อก 44"', XL: 'อก 48"' }, colorImgs: {}, img: '', maxW: 36, maxH: 48 }
         ];
 
         const defaultDesigns = [
@@ -1567,14 +1567,17 @@
             const sizeScale = isFilm ? 1 : getSizeScale(temp.size);
             const isDarkColor = ['#18181b', '#1e3a5f', '#92400e'].includes(colorHex);
             const strokeColor = isDarkColor ? '#52525b' : '#cbd5e1';
+            const activeImg = (!isFilm && prod.colorImgs && prod.colorImgs[temp.color]) ? prod.colorImgs[temp.color] : prod.img;
+            const sizeSpecText = (!isFilm && prod.sizeSpecs && prod.sizeSpecs[temp.size]) ? ` (${prod.sizeSpecs[temp.size]})` : '';
 
             // ปรับพื้นหลังและไอคอนตามสี + ไซซ์ที่ลูกค้าเลือก
             stage.style.backgroundColor = (!isFilm && colorHex === '#f8fafc') ? '#f1f5f9' : '#fafafa';
 
             let bgVisual = '';
-            if (!isFilm && prod.img && mockupSide === 'front') {
-                bgVisual = `<div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
-                    <img src="${prod.img}" class="w-full h-full object-contain transition-transform duration-300" style="transform: scale(${sizeScale});">
+            if (!isFilm && activeImg && mockupSide === 'front') {
+                bgVisual = `<div class="absolute inset-0 flex flex-col items-center justify-center p-4 pointer-events-none">
+                    <img src="${activeImg}" class="w-full h-full object-contain transition-transform duration-300" style="transform: scale(${sizeScale});">
+                    <span class="text-[10px] font-bold text-zinc-600 mt-1 bg-white/90 px-2.5 py-0.5 rounded-full border border-zinc-200">${prod.name} • สี${temp.color} • ${temp.size}${sizeSpecText} (${mockupSide === 'back' ? 'หลัง' : 'หน้า'})</span>
                 </div>`;
             } else if (isFilm) {
                 bgVisual = `<div class="absolute inset-0 flex flex-col items-center justify-center text-zinc-300 pointer-events-none">
@@ -1588,7 +1591,7 @@
                         <path d="M82 95 C82 32, 158 32, 158 95" fill="none" stroke="${colorHex}" stroke-width="10" stroke-linecap="round"/>
                         <path d="M44 95 L196 95 L208 256 C208 262 203 266 196 266 L44 266 C37 266 32 262 32 256 Z" fill="${colorHex}" stroke="${strokeColor}" stroke-width="3" stroke-linejoin="round"/>
                     </svg>
-                    <span class="text-[10px] font-bold text-zinc-500 -mt-2 bg-white/85 px-2.5 py-0.5 rounded-full border border-zinc-200">${prod.name} • สี${temp.color} • ${temp.size} (${mockupSide === 'back' ? 'หลัง' : 'หน้า'})</span>
+                    <span class="text-[10px] font-bold text-zinc-500 -mt-2 bg-white/85 px-2.5 py-0.5 rounded-full border border-zinc-200">${prod.name} • สี${temp.color} • ${temp.size}${sizeSpecText} (${mockupSide === 'back' ? 'หลัง' : 'หน้า'})</span>
                 </div>`;
             } else {
                 const isPolo = prod.id === 'polo';
@@ -1602,7 +1605,7 @@
                         <path d="M90 38 L52 54 L16 108 L48 128 L70 96 L70 236 L170 236 L170 96 L192 128 L224 108 L188 54 L150 38 Q120 56 90 38 Z" fill="${colorHex}" stroke="${strokeColor}" stroke-width="3" stroke-linejoin="round"/>
                         ${collarSvg}
                     </svg>
-                    <span class="text-[10px] font-bold text-zinc-500 -mt-2 bg-white/85 px-2.5 py-0.5 rounded-full border border-zinc-200">${prod.name} • สี${temp.color} • ${temp.size} (${mockupSide === 'back' ? 'หลัง' : 'หน้า'})</span>
+                    <span class="text-[10px] font-bold text-zinc-500 -mt-2 bg-white/85 px-2.5 py-0.5 rounded-full border border-zinc-200">${prod.name} • สี${temp.color} • ${temp.size}${sizeSpecText} (${mockupSide === 'back' ? 'หลัง' : 'หน้า'})</span>
                 </div>`;
             }
 
@@ -1638,7 +1641,7 @@
                 </div>`;
             }).join('') || `<div class="text-[11px] text-zinc-400 text-center py-3">ยังไม่มีลายบนเสื้อ กด "+ วาง" ด้านบน</div>`;
 
-            document.getElementById('preview-details').innerHTML = `<strong>สินค้า:</strong> ${prod.name} ${isFilm ? '' : `(${temp.color} / ${temp.size})`} • <strong>จำนวนฟิล์ม:</strong> ${mockupFilms.length} ชิ้น • <span class="text-brand-orange font-bold">ล็อกขนาดตามฟิล์มจริง</span>`;
+            document.getElementById('preview-details').innerHTML = `<strong>สินค้า:</strong> ${prod.name} ${isFilm ? '' : `(${temp.color} / ${temp.size}${sizeSpecText})`} • <strong>จำนวนฟิล์ม:</strong> ${mockupFilms.length} ชิ้น • <span class="text-brand-orange font-bold">ล็อกขนาดตามฟิล์มจริง</span>`;
             lucide.createIcons();
         }
 
@@ -1816,9 +1819,12 @@
             const prod = getSelectedProduct();
             if (!isFilm) {
                 const cEl = document.getElementById('color-options');
-                if (cEl) cEl.innerHTML = (prod.colors || []).map(c => `<button type="button" onclick="selectColor('${c}')" class="px-3 py-1.5 rounded-xl border-2 text-xs font-bold transition ${temp.color === c ? 'border-brand-orange bg-orange-50 text-brand-orange' : 'border-zinc-200 bg-white text-zinc-700'}">${c}</button>`).join('');
+                if (cEl) cEl.innerHTML = (prod.colors || []).map(c => `<button type="button" onclick="selectColor('${c}')" class="px-3 py-1.5 rounded-xl border-2 text-xs font-bold transition flex items-center gap-1.5 ${temp.color === c ? 'border-brand-orange bg-orange-50 text-brand-orange' : 'border-zinc-200 bg-white text-zinc-700'}"><span class="w-3 h-3 rounded-full border border-zinc-300 shrink-0" style="background:${getColorHex(c)}"></span>${c}</button>`).join('');
                 const sEl = document.getElementById('size-options');
-                if (sEl) sEl.innerHTML = (prod.sizes || []).map(s => `<button type="button" onclick="selectSize('${s}')" class="px-3 py-1.5 rounded-xl border-2 text-xs font-bold transition ${temp.size === s ? 'border-brand-orange bg-orange-50 text-brand-orange' : 'border-zinc-200 bg-white text-zinc-700'}">${s}</button>`).join('');
+                if (sEl) sEl.innerHTML = (prod.sizes || []).map(s => {
+                    const spec = (prod.sizeSpecs && prod.sizeSpecs[s]) ? prod.sizeSpecs[s] : '';
+                    return `<button type="button" onclick="selectSize('${s}')" class="px-3 py-1.5 rounded-xl border-2 text-xs font-bold transition ${temp.size === s ? 'border-brand-orange bg-orange-50 text-brand-orange' : 'border-zinc-200 bg-white text-zinc-700'}">${s}${spec ? `<span class="block text-[10px] font-normal ${temp.size === s ? 'text-orange-700' : 'text-zinc-500'}">${spec}</span>` : ''}</button>`;
+                }).join('');
             }
 
             const d1 = document.getElementById('temp-qty-display');
@@ -2853,80 +2859,182 @@
             showToast('บันทึกการตั้งค่าร้าน TUM-LAB เรียบร้อย');
         };
         function renderBlankStock() {
-            document.getElementById('blank-stock-grid').innerHTML = products.map((p, idx) => `
+            document.getElementById('blank-stock-grid').innerHTML = products.map((p, idx) => {
+                p.colorImgs = p.colorImgs || {};
+                p.sizeSpecs = p.sizeSpecs || {};
+                return `
                 <div class="bg-white rounded-3xl p-4 border border-zinc-200 shadow-sm space-y-3">
                     <div class="flex items-center justify-between gap-2"><div class="font-bold text-sm">${p.name}</div><div class="flex items-center gap-1"><span class="text-xs text-zinc-500">฿</span><input type="number" value="${p.price}" onchange="updateProdPrice(${idx}, this.value)" class="w-20 px-2 py-1 rounded-lg border border-zinc-300 text-xs font-bold text-right"></div></div>
                     <div class="flex items-center gap-3">
                         <div class="w-16 h-16 rounded-xl bg-zinc-100 border border-zinc-200 overflow-hidden flex items-center justify-center shrink-0">${p.img ? `<img src="${p.img}" class="w-full h-full object-cover">` : `<i data-lucide="image" class="w-6 h-6 text-zinc-400"></i>`}</div>
-                        <label class="px-3 py-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-xs font-bold cursor-pointer">อัปโหลดรูปจริง<input type="file" accept="image/*" class="hidden" onchange="uploadProdImg(${idx}, event)"></label>
+                        <div class="space-y-1">
+                            <div class="text-[11px] font-bold text-zinc-600">รูปหลัก (ค่าเริ่มต้น)</div>
+                            <label class="inline-block px-3 py-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-xs font-bold cursor-pointer">อัปโหลดรูปหลัก<input type="file" accept="image/*" class="hidden" onchange="uploadProdImg(${idx}, event)"></label>
+                        </div>
                     </div>
-                    <div class="space-y-1.5"><div class="text-xs font-bold text-zinc-600">สีที่มี</div><div class="flex flex-wrap gap-1.5">${p.colors.map((c, ci) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-zinc-100 text-xs font-bold">${c}<button type="button" onclick="removeProdColor(${idx},${ci})" class="text-red-500">×</button></span>`).join('')}</div><div class="flex gap-1.5"><input type="text" id="new-color-${idx}" placeholder="เพิ่มสี..." class="flex-1 px-2.5 py-1 rounded-lg border border-zinc-300 text-xs"><button type="button" onclick="addProdColor(${idx})" class="px-2.5 py-1 rounded-lg bg-brand-black text-white text-xs font-bold">+ สี</button></div></div>
-                    <div class="space-y-1.5"><div class="text-xs font-bold text-zinc-600">ไซส์ที่มี</div><div class="flex flex-wrap gap-1.5">${p.sizes.map((s, si) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-zinc-100 text-xs font-bold">${s}<button type="button" onclick="removeProdSize(${idx},${si})" class="text-red-500">×</button></span>`).join('')}</div><div class="flex gap-1.5"><input type="text" id="new-size-${idx}" placeholder="เพิ่มไซส์..." class="flex-1 px-2.5 py-1 rounded-lg border border-zinc-300 text-xs"><button type="button" onclick="addProdSize(${idx})" class="px-2.5 py-1 rounded-lg bg-brand-black text-white text-xs font-bold">+ ไซส์</button></div></div>
-                </div>`).join('');
+                    <div class="space-y-1.5">
+                        <div class="text-xs font-bold text-zinc-600">สีที่มี & รูป Mock-up แยกตามสี</div>
+                        <div class="space-y-1.5">
+                            ${p.colors.map((c, ci) => `
+                                <div class="flex items-center justify-between gap-2 bg-zinc-50 border border-zinc-200 rounded-xl px-2 py-1.5">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        ${p.colorImgs[c]
+                                            ? `<img src="${p.colorImgs[c]}" class="w-8 h-8 rounded-lg object-cover border border-zinc-200 shrink-0">`
+                                            : `<span class="w-6 h-6 rounded-full border border-zinc-300 shrink-0" style="background:${getColorHex(c)}"></span>`}
+                                        <span class="text-xs font-bold truncate">${c}</span>
+                                    </div>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <label class="px-2 py-1 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-300 text-[10px] font-bold cursor-pointer">${p.colorImgs[c] ? 'เปลี่ยนรูป' : 'เพิ่มรูป'}<input type="file" accept="image/*" class="hidden" onchange="uploadProdColorImg(${idx}, '${c}', event)"></label>
+                                        <button type="button" onclick="removeProdColor(${idx},${ci})" class="px-1.5 py-0.5 text-red-500 hover:bg-red-50 rounded text-xs font-bold">×</button>
+                                    </div>
+                                </div>`).join('')}
+                        </div>
+                        <div class="flex gap-1.5"><input type="text" id="new-color-${idx}" placeholder="เพิ่มสี..." class="flex-1 px-2.5 py-1 rounded-lg border border-zinc-300 text-xs"><button type="button" onclick="addProdColor(${idx})" class="px-2.5 py-1 rounded-lg bg-brand-black text-white text-xs font-bold">+ สี</button></div>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="text-xs font-bold text-zinc-600">ไซส์ & ขนาดรอบอก (แสดงให้ลูกค้าเห็นหน้าสั่งซื้อ)</div>
+                        <div class="space-y-1.5">
+                            ${p.sizes.map((s, si) => `
+                                <div class="flex items-center justify-between gap-2 bg-zinc-50 border border-zinc-200 rounded-xl px-2 py-1.5">
+                                    <span class="text-xs font-bold shrink-0 w-14">${s}</span>
+                                    <input type="text" value="${(p.sizeSpecs[s] || '').replace(/"/g, '&quot;')}" onchange="updateProdSizeSpec(${idx}, '${s}', this.value)" placeholder="เช่น อก 38&quot;" class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-zinc-300 text-[11px] bg-white">
+                                    <button type="button" onclick="removeProdSize(${idx},${si})" class="px-1.5 py-0.5 text-red-500 hover:bg-red-50 rounded text-xs font-bold shrink-0">×</button>
+                                </div>`).join('')}
+                        </div>
+                        <div class="flex gap-1.5"><input type="text" id="new-size-${idx}" placeholder="เพิ่มไซส์..." class="flex-1 px-2.5 py-1 rounded-lg border border-zinc-300 text-xs"><button type="button" onclick="addProdSize(${idx})" class="px-2.5 py-1 rounded-lg bg-brand-black text-white text-xs font-bold">+ ไซส์</button></div>
+                    </div>
+                </div>`;
+            }).join('');
             lucide.createIcons();
         }
         window.updateProdPrice = (idx, val) => { products[idx].price = Number(val || 0); saveJSON(KEYS.PRODUCTS, products); renderBuilder(); };
         window.uploadProdImg = (idx, ev) => { const f = ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { products[idx].img = r.result; saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); }; r.readAsDataURL(f); };
+        window.uploadProdColorImg = (idx, colorName, ev) => {
+            const f = ev.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = () => {
+                products[idx].colorImgs = products[idx].colorImgs || {};
+                products[idx].colorImgs[colorName] = r.result;
+                saveJSON(KEYS.PRODUCTS, products);
+                renderBlankStock();
+                renderBuilder();
+                if (!document.getElementById('preview-modal').classList.contains('hidden')) renderMockupStage();
+                showToast(`อัปเดตรูป Mock-up สี${colorName} แล้ว`);
+            };
+            r.readAsDataURL(f);
+        };
+        window.updateProdSizeSpec = (idx, sizeName, val) => {
+            products[idx].sizeSpecs = products[idx].sizeSpecs || {};
+            products[idx].sizeSpecs[sizeName] = val.trim();
+            saveJSON(KEYS.PRODUCTS, products);
+            renderBuilder();
+        };
         window.addProdColor = (idx) => { const v = document.getElementById(`new-color-${idx}`).value.trim(); if (!v) return; products[idx].colors.push(v); saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); };
-        window.removeProdColor = (idx, ci) => { products[idx].colors.splice(ci, 1); saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); };
+        window.removeProdColor = (idx, ci) => { const c = products[idx].colors[ci]; products[idx].colors.splice(ci, 1); if (products[idx].colorImgs && c) delete products[idx].colorImgs[c]; saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); };
         window.addProdSize = (idx) => { const v = document.getElementById(`new-size-${idx}`).value.trim(); if (!v) return; products[idx].sizes.push(v); saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); };
-        window.removeProdSize = (idx, si) => { products[idx].sizes.splice(si, 1); saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); };
+        window.removeProdSize = (idx, si) => { const s = products[idx].sizes[si]; products[idx].sizes.splice(si, 1); if (products[idx].sizeSpecs && s) delete products[idx].sizeSpecs[s]; saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); };
 
         function renderInventoryDesigns() {
-            document.getElementById('inventory-designs-grid').innerHTML = designs.map(d => `
-                <div class="bg-white rounded-3xl p-3.5 border border-zinc-200 shadow-sm space-y-2">
-                    ${d.img ? `<img src="${d.img}" class="w-full h-28 object-contain rounded-xl bg-zinc-50">` : `<div class="w-full h-28 rounded-xl flex items-center justify-center text-white font-display font-black" style="background:${d.color||'#F97316'}">${d.code}</div>`}
-                    <div class="flex justify-between items-center"><span class="font-display font-black text-sm">${d.code}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-100">${d.cat}</span></div>
-                    <div class="text-xs text-zinc-500">ขนาด ${d.width}×${d.height} ซม. • <strong class="text-brand-orange">฿${d.price}</strong></div>
-                    <div class="flex gap-1.5 pt-1"><button type="button" onclick="openDesignModal('${d.id}')" class="flex-1 py-1.5 rounded-lg bg-zinc-100 text-xs font-bold">แก้ไข</button><button type="button" onclick="deleteDesign('${d.id}')" class="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-bold">ลบ</button></div>
-                </div>`).join('');
+            const grid = document.getElementById('inventory-designs-grid');
+            if (!grid) return;
+            grid.innerHTML = designs.map(d => `
+                <div class="bg-white rounded-2xl p-2.5 border border-zinc-200 shadow-sm space-y-1.5">
+                    ${d.img
+                        ? `<img src="${d.img}" class="w-full h-24 object-contain rounded-xl bg-zinc-50">`
+                        : `<div class="w-full h-24 rounded-xl flex items-center justify-center text-white font-display font-black text-sm" style="background:${d.color || '#F97316'}">${d.code}</div>`}
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="font-display font-black text-xs truncate">${d.code}</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-zinc-100">${d.cat}</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-500">${d.width}×${d.height} ซม. • ฿${d.price}</div>
+                    <div class="flex gap-1 pt-1">
+                        <button type="button" onclick="openDesignModal('${d.id}')" class="flex-1 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-[11px] font-bold">แก้ไข</button>
+                        <button type="button" onclick="deleteDesignItem('${d.id}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">ลบ</button>
+                    </div>
+                </div>
+            `).join('') || `<div class="col-span-full text-center text-xs text-zinc-400 py-6">ยังไม่มีลายฟิล์ม</div>`;
+            lucide.createIcons();
         }
+
         window.openDesignModal = (id) => {
             const d = id ? designs.find(x => x.id === id) : null;
-            document.getElementById('design-modal-title').textContent = d ? 'แก้ไขลายฟิล์ม' : 'เพิ่มลายฟิล์มใหม่';
+            document.getElementById('design-modal-title').textContent = d ? `แก้ไขลาย ${d.code}` : 'เพิ่มลายฟิล์มใหม่';
             document.getElementById('d-edit-id').value = d ? d.id : '';
             document.getElementById('d-code').value = d ? d.code : '';
             document.getElementById('d-cat').value = d ? d.cat : 'DTF';
             document.getElementById('d-width').value = d ? d.width : 20;
             document.getElementById('d-height').value = d ? d.height : 25;
             document.getElementById('d-price').value = d ? d.price : 50;
-            document.getElementById('d-img-data').value = d ? d.img : '';
+            document.getElementById('d-img-data').value = d ? (d.img || '') : '';
+            document.getElementById('d-file').value = '';
             document.getElementById('design-modal').classList.remove('hidden');
+            lucide.createIcons();
         };
-        window.handleDesignFile = (ev) => { const f = ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => document.getElementById('d-img-data').value = r.result; r.readAsDataURL(f); };
+
+        window.handleDesignFile = (ev) => {
+            const f = ev.target.files?.[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => { document.getElementById('d-img-data').value = r.result; };
+            r.readAsDataURL(f);
+        };
+
         window.saveDesignItem = () => {
-            const id = document.getElementById('d-edit-id').value;
-            const payload = { id: id || ('d-' + Date.now()), code: document.getElementById('d-code').value.trim() || 'DTF-NEW', cat: document.getElementById('d-cat').value, width: Number(document.getElementById('d-width').value || 20), height: Number(document.getElementById('d-height').value || 25), price: Number(document.getElementById('d-price').value || 50), img: document.getElementById('d-img-data').value, color: '#F97316' };
-            if (id) { const idx = designs.findIndex(x => x.id === id); if (idx >= 0) designs[idx] = payload; } else designs.unshift(payload);
-            saveJSON(KEYS.DESIGNS, designs); closeModal('design-modal'); renderInventoryDesigns(); renderBuilder();
+            const editId = document.getElementById('d-edit-id').value.trim();
+            const code = document.getElementById('d-code').value.trim();
+            if (!code) return showToast('กรุณากรอกรหัสลาย');
+            const payload = {
+                id: editId || ('d-' + Date.now()),
+                code,
+                cat: document.getElementById('d-cat').value,
+                width: Number(document.getElementById('d-width').value || 20),
+                height: Number(document.getElementById('d-height').value || 25),
+                price: Number(document.getElementById('d-price').value || 0),
+                img: document.getElementById('d-img-data').value || '',
+                color: '#F97316'
+            };
+            if (editId) {
+                const idx = designs.findIndex(x => x.id === editId);
+                if (idx >= 0) designs[idx] = { ...designs[idx], ...payload };
+            } else {
+                designs.push(payload);
+            }
+            saveJSON(KEYS.DESIGNS, designs);
+            closeModal('design-modal');
+            renderInventoryDesigns();
+            renderBuilder();
+            showToast(`บันทึกลาย ${code} เรียบร้อย`);
         };
-        window.deleteDesign = (id) => { designs = designs.filter(x => x.id !== id); saveJSON(KEYS.DESIGNS, designs); renderInventoryDesigns(); renderBuilder(); };
 
-        // ---------- SHARE QR MODAL ----------
+        window.deleteDesignItem = (id) => {
+            designs = designs.filter(x => x.id !== id);
+            saveJSON(KEYS.DESIGNS, designs);
+            renderInventoryDesigns();
+            renderBuilder();
+            showToast('ลบลายฟิล์มแล้ว');
+        };
+
         window.openShareQrModal = () => {
-            const custUrl = `${window.location.href.split('?')[0]}?mode=customer`;
-            const inputEl = document.getElementById('share-link-input');
-            const box = document.getElementById('share-qrcode-box');
             const modal = document.getElementById('share-qr-modal');
-            if (!modal || !box) return;
+            const box = document.getElementById('share-qrcode-box');
+            const input = document.getElementById('share-link-input');
+            if (!modal || !box || !input) return;
 
-            if (inputEl) inputEl.value = custUrl;
+            const url = new URL(window.location.href);
+            url.searchParams.set('mode', 'customer');
+            const customerUrl = url.toString();
+            input.value = customerUrl;
+
             box.innerHTML = '';
-
             try {
                 if (typeof QRCode !== 'undefined') {
-                    new QRCode(box, { text: custUrl, width: 180, height: 180 });
+                    new QRCode(box, { text: customerUrl, width: 180, height: 180, colorDark: '#111111', colorLight: '#ffffff' });
                 } else {
-                    const img = document.createElement('img');
-                    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(custUrl)}`;
-                    img.alt = 'QR Code สำหรับลูกค้าสแกน';
-                    img.className = 'w-[180px] h-[180px] rounded-xl';
-                    box.appendChild(img);
+                    throw new Error('QRCode library not loaded');
                 }
-            } catch (err) {
-                console.warn('QR Code render error:', err);
+            } catch (e) {
                 const img = document.createElement('img');
-                img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(custUrl)}`;
+                img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(customerUrl)}`;
                 img.alt = 'QR Code สำหรับลูกค้าสแกน';
                 img.className = 'w-[180px] h-[180px] rounded-xl';
                 box.appendChild(img);
