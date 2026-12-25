@@ -186,6 +186,29 @@
             cursor: grab;
         }
         .mockup-item:active { cursor: grabbing; }
+
+        /* TUM-LAB Mascot Animations */
+        @keyframes mascotBounce {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-7px) rotate(-2deg); }
+        }
+        @keyframes mascotWave {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-16deg); }
+            75% { transform: rotate(10deg); }
+        }
+        @keyframes mascotBlink {
+            0%, 92%, 100% { transform: scaleY(1); }
+            96% { transform: scaleY(0.12); }
+        }
+        @keyframes mascotPeekIn {
+            0% { transform: scale(0.75) translateY(24px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .mascot-float { animation: mascotBounce 2.2s ease-in-out infinite; }
+        .mascot-arm-wave { transform-origin: 48px 40px; animation: mascotWave 1.15s ease-in-out infinite; }
+        .mascot-eye { transform-origin: center 33px; animation: mascotBlink 3.6s ease-in-out infinite; }
+        .mascot-enter { animation: mascotPeekIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -193,13 +216,54 @@
     <!-- ==================== TUM-LAB LOADING SCREEN ==================== -->
     <div id="tum-loading-screen" class="fixed inset-0 z-[120] bg-brand-black text-white flex flex-col items-center justify-center p-6 industrial-grid">
         <div class="flex flex-col items-center space-y-5">
-            <!-- TUM Logo SVG -->
-            <div class="w-20 h-20 rounded-3xl bg-brand-orange flex items-center justify-center shadow-2xl shadow-orange-500/30 border-2 border-orange-400">
-                <svg viewBox="0 0 64 64" class="w-12 h-12" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M10 14H54V23H37V52H27V23H10V14Z" fill="white"/>
-                    <path d="M44 36L54 46L44 56" stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-                    <circle cx="51" cy="30" r="4" fill="#111111"/>
-                </svg>
+            <!-- TUM-LAB Emblem (Custom '111' + Dot Logo) -->
+            <div class="flex items-end justify-center gap-4">
+                <div class="w-24 h-24 rounded-3xl bg-white flex items-center justify-center shadow-2xl shadow-orange-500/25 border-2 border-brand-orange p-3">
+                    <svg viewBox="0 0 80 80" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Distinctive Orange Dot with Industrial Ring -->
+                        <circle cx="40" cy="18" r="10.5" fill="#F97316"/>
+                        <circle cx="40" cy="18" r="10.5" stroke="#111111" stroke-width="2.5"/>
+                        <circle cx="43.5" cy="14.5" r="2.2" fill="#FFFFFF" opacity="0.9"/>
+                        <!-- Three Geometric '1' Pillars -->
+                        <path d="M9 34H25V68H16V46H9V34Z" fill="#111111"/>
+                        <path d="M31 34H47V68H38V46H31V34Z" fill="#111111"/>
+                        <path d="M53 34H69V68H60V46H53V34Z" fill="#F97316"/>
+                        <!-- Subtle Base Line Accent -->
+                        <rect x="9" y="71" width="60" height="3" rx="1.5" fill="#111111"/>
+                    </svg>
+                </div>
+                <!-- Animated Mascot on Loading Screen -->
+                <div class="w-20 h-22 drop-shadow-2xl mascot-float -ml-2">
+                    <svg viewBox="0 0 80 88" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M40 4L42 10H38L40 4Z" fill="#F97316"/>
+                        <circle cx="40" cy="11" r="2.5" fill="#FFFFFF"/>
+                        <path d="M18 28C18 15 28 11 40 11C52 11 62 15 62 28H18Z" fill="#111111" stroke="#F97316" stroke-width="1.5"/>
+                        <path d="M12 28H68C68 28 63 32 40 32C17 32 12 28 12 28Z" fill="#F97316" stroke="#111111" stroke-width="2.5"/>
+                        <rect x="20" y="29" width="40" height="23" rx="9" fill="#FFFFFF" stroke="#111111" stroke-width="3"/>
+                        <path d="M19 36C19 34 21 33 23 33H57C59 33 61 34 61 36V39C61 43 57 45 52 45H46C43 45 41.5 42 40 42C38.5 42 37 45 34 45H28C23 45 19 43 19 39V36Z" fill="#111111"/>
+                        <g class="mascot-eye">
+                            <path d="M25 38H34" stroke="#F97316" stroke-width="2.8" stroke-linecap="round"/>
+                            <path d="M46 38H55" stroke="#F97316" stroke-width="2.8" stroke-linecap="round"/>
+                            <circle cx="29" cy="36.2" r="1" fill="#FFFFFF"/>
+                            <circle cx="50" cy="36.2" r="1" fill="#FFFFFF"/>
+                        </g>
+                        <path d="M35 48.5C37.5 50 42 49.5 45 47.5" stroke="#111111" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M21 53C21 51 23 50 25 50H55C57 50 59 51 59 53L63 72C63 74 61 75 59 75H21C19 75 17 74 17 72L21 53Z" fill="#111111" stroke="#F97316" stroke-width="1.5"/>
+                        <path d="M31 51L35 57L40 53L45 57L49 51" fill="#F97316"/>
+                        <rect x="31" y="61" width="18" height="10" rx="2.5" fill="#F97316"/>
+                        <path d="M35 63.5H45V65.5H41.2V69.2H38.8V65.5H35V63.5Z" fill="#111111"/>
+                        <path d="M18 57L11 63" stroke="#111111" stroke-width="5" stroke-linecap="round"/>
+                        <circle cx="10" cy="64" r="3.5" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+                        <g class="mascot-arm-wave">
+                            <path d="M58 55L67 45" stroke="#111111" stroke-width="5" stroke-linecap="round"/>
+                            <rect x="63" y="30" width="12" height="7" rx="2" transform="rotate(-12 63 30)" fill="#F97316" stroke="#111111" stroke-width="2"/>
+                            <rect x="62" y="36" width="14" height="4" rx="1" transform="rotate(-12 62 36)" fill="#111111"/>
+                            <circle cx="67" cy="45" r="3.5" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+                        </g>
+                        <rect x="23" y="75" width="13" height="7" rx="3.5" fill="#FFFFFF" stroke="#111111" stroke-width="2.5"/>
+                        <rect x="44" y="75" width="13" height="7" rx="3.5" fill="#FFFFFF" stroke="#111111" stroke-width="2.5"/>
+                    </svg>
+                </div>
             </div>
             <div class="text-center">
                 <h1 class="font-display font-black text-3xl sm:text-4xl tracking-tight">TUM<span class="text-brand-orange">-LAB</span></h1>
@@ -216,10 +280,12 @@
         <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
             <!-- Logo -->
             <div class="flex items-center gap-2.5 shrink-0 cursor-pointer" onclick="handleLogoClick()">
-                <div class="w-9 h-9 rounded-xl bg-brand-orange flex items-center justify-center shadow border border-orange-400">
-                    <svg viewBox="0 0 64 64" class="w-6 h-6" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M10 14H54V23H37V52H27V23H10V14Z" fill="white"/>
-                        <circle cx="51" cy="30" r="4.5" fill="#111111"/>
+                <div class="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow border border-brand-orange p-1">
+                    <svg viewBox="0 0 80 80" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="40" cy="18" r="10.5" fill="#F97316" stroke="#111111" stroke-width="3"/>
+                        <path d="M9 34H25V68H16V46H9V34Z" fill="#111111"/>
+                        <path d="M31 34H47V68H38V46H31V34Z" fill="#111111"/>
+                        <path d="M53 34H69V68H60V46H53V34Z" fill="#F97316"/>
                     </svg>
                 </div>
                 <div class="leading-tight">
@@ -248,8 +314,15 @@
                     </button>
                 </div>
 
+                <!-- Header Cart Button (Before My Tickets) -->
+                <button id="header-cart-btn" type="button" onclick="openCartModal()" class="relative px-2.5 sm:px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold flex items-center gap-1.5 transition shrink-0" title="ตะกร้าสินค้า">
+                    <i data-lucide="shopping-cart" class="w-4 h-4 text-brand-orange"></i>
+                    <span class="hidden sm:inline">ตะกร้า</span>
+                    <span id="header-cart-badge" class="bg-brand-orange text-white text-[10px] font-black min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center">0</span>
+                </button>
+
                 <!-- My Tickets Button -->
-                <button type="button" onclick="openMyTicketsView()" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold flex items-center gap-1.5 transition shrink-0">
+                <button id="header-ticket-btn" type="button" onclick="openMyTicketsView()" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold flex items-center gap-1.5 transition shrink-0">
                     <i data-lucide="ticket" class="w-4 h-4 text-brand-orange"></i>
                     <span class="hidden sm:inline">บัตรคิวของฉัน</span>
                     <span id="header-ticket-badge" class="hidden bg-brand-orange text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">0</span>
@@ -273,9 +346,9 @@
         <section id="section-customer" class="space-y-6">
 
             <!-- VIEW A: ORDER BUILDER -->
-            <div id="customer-order-view" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div id="customer-order-view" class="max-w-5xl mx-auto space-y-5">
                 <!-- Left Column: Steps -->
-                <div class="lg:col-span-8 space-y-5">
+                <div class="space-y-5">
                     <!-- Hero Banner -->
                     <div class="bg-brand-black text-white rounded-3xl p-5 sm:p-6 industrial-grid flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-zinc-800">
                         <div>
@@ -413,79 +486,6 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- Right Column: Cart & Checkout -->
-                <div class="lg:col-span-4">
-                    <div class="bg-white rounded-3xl border border-zinc-200 shadow-sm overflow-hidden sticky top-20">
-                        <div class="bg-brand-black text-white px-5 py-4 flex items-center justify-between">
-                            <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
-                                <i data-lucide="shopping-cart" class="w-4 h-4 text-brand-orange"></i>
-                                ตะกร้าสินค้า
-                            </h3>
-                            <span id="cart-count-badge" class="bg-brand-orange text-white text-xs font-black px-2.5 py-0.5 rounded-full">0 รายการ</span>
-                        </div>
-
-                        <div class="p-4 sm:p-5 space-y-4">
-                            <div id="cart-items-list" class="space-y-3 max-h-72 overflow-y-auto pr-1"></div>
-
-                            <!-- Press Fee Checkbox (Film-only only) -->
-                            <div id="cart-press-box" class="hidden">
-                                <label class="flex items-start gap-2.5 bg-orange-50 border-2 border-orange-300 rounded-2xl p-3 cursor-pointer hover:bg-orange-100/70 transition">
-                                    <input type="checkbox" id="cart-press-checkbox" onchange="togglePressService(this.checked)" class="w-4 h-4 mt-0.5 accent-brand-orange shrink-0">
-                                    <div class="text-xs text-orange-950">
-                                        <div class="font-bold">ให้ร้านรีดลายให้ด้วย (+฿50 เหมาไม่จำกัดจุด)</div>
-                                        <div class="text-[11px] text-orange-800">สำหรับซื้อเฉพาะฟิล์ม คิดครั้งเดียวต่อออเดอร์</div>
-                                    </div>
-                                </label>
-                            </div>
-                            <div id="cart-free-press-badge" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5 text-xs text-emerald-800 font-bold flex items-center gap-1.5">
-                                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                                รีดให้ฟรี! (ซื้อพร้อมเสื้อ/กระเป๋าของร้าน)
-                            </div>
-
-                            <!-- Totals Breakdown -->
-                            <div class="pt-3 border-t border-zinc-200 space-y-1.5 text-xs sm:text-sm">
-                                <div class="flex justify-between text-zinc-600">
-                                    <span>ยอดรวมก่อน VAT</span>
-                                    <span id="cart-subtotal" class="font-display font-bold">฿0.00</span>
-                                </div>
-                                <div class="flex justify-between text-zinc-600 gap-2">
-                                    <span class="text-xs">ค่ารีด (เฉพาะฟิล์ม - เหมา)</span>
-                                    <span id="cart-press-fee" class="font-display font-bold shrink-0">฿0.00</span>
-                                </div>
-                                <div class="flex justify-between text-zinc-600">
-                                    <span>VAT 7%</span>
-                                    <span id="cart-vat" class="font-display font-bold">฿0.00</span>
-                                </div>
-                                <div class="flex justify-between items-baseline pt-2 border-t border-dashed border-zinc-300">
-                                    <span class="font-extrabold text-brand-black">ยอดสุทธิที่ต้องชำระ</span>
-                                    <span id="cart-total" class="font-display font-black text-xl text-brand-orange">฿0.00</span>
-                                </div>
-                            </div>
-
-                            <!-- Customer Info -->
-                            <div class="pt-3 border-t border-zinc-200 space-y-2.5">
-                                <div>
-                                    <label class="block text-xs font-bold text-zinc-700 mb-1">ชื่อเล่น (ไม่บังคับ)</label>
-                                    <input type="text" id="customer-nickname" placeholder="เช่น มายด์, นนท์" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 focus:border-brand-orange focus:outline-none text-sm">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-zinc-700 mb-1">เบอร์โทรศัพท์ (ผูกหลายคิวได้)</label>
-                                    <input type="tel" id="customer-phone" placeholder="เช่น 0812345678" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 focus:border-brand-orange focus:outline-none text-sm">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-zinc-700 mb-1">หมายเหตุเพิ่มเติม</label>
-                                    <textarea id="customer-note" rows="2" placeholder="เช่น วางลายกลางอก..." class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 focus:border-brand-orange focus:outline-none text-xs"></textarea>
-                                </div>
-                            </div>
-
-                            <button type="button" onclick="confirmOrder()" id="btn-confirm-order" class="w-full py-3.5 rounded-2xl bg-brand-black hover:bg-zinc-800 disabled:opacity-40 text-white font-bold text-sm flex items-center justify-center gap-2 shadow transition">
-                                <i data-lucide="check-circle" class="w-4 h-4"></i>
-                                ยืนยันสั่งซื้อ & รับบัตรคิว
-                            </button>
-                        </div>
-                    </div>
-                </div>
             </div>
 
             <!-- VIEW B: MULTI-QUEUE TICKET TRACKER -->
@@ -556,6 +556,22 @@
 
             <!-- PANEL 1: ORDERS -->
             <div id="cashier-panel-orders" class="space-y-4">
+                <!-- Low Stock Persistent Alert Banner (Shown when any film < 5 pcs) -->
+                <div id="cashier-low-stock-banner" class="hidden bg-red-600 text-white rounded-2xl p-4 shadow-lg border-2 border-red-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0 animate-pulse">
+                            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <div class="font-extrabold text-sm">แจ้งเตือนสต็อกฟิล์มใกล้หมด (เหลือน้อยกว่า 5 ชิ้น)!</div>
+                            <div id="cashier-low-stock-list" class="text-xs text-red-100 mt-0.5 leading-relaxed"></div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="switchCashierTab('inventory')" class="px-3.5 py-2 rounded-xl bg-white text-red-700 hover:bg-red-50 font-bold text-xs shrink-0 transition shadow">
+                        ไปเติมสต็อกทันที
+                    </button>
+                </div>
+
                 <!-- Daily Queue Control Bar -->
                 <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-zinc-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm">
@@ -1033,98 +1049,9 @@
                         <label class="block text-xs font-bold mb-1">ราคา/แผ่น (฿)</label>
                         <input type="number" id="d-price" min="0" value="50" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm font-bold">
                     </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold mb-1">อัปโหลดรูปภาพลาย (ไม่บังคับ)</label>
-                    <input type="file" id="d-file" accept="image/*" onchange="handleDesignFile(event)" class="w-full text-xs">
-                    <input type="hidden" id="d-img-data">
-                </div>
-                <div class="flex gap-2 pt-2">
-                    <button type="button" onclick="closeModal('design-modal')" class="flex-1 py-2.5 rounded-xl bg-zinc-100 font-bold text-sm">ยกเลิก</button>
-                    <button type="button" onclick="saveDesignItem()" class="flex-1 py-2.5 rounded-xl bg-brand-orange text-white font-bold text-sm">บันทึกลาย</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 5. Share QR Code Modal -->
-    <div id="share-qr-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl">
-            <div class="bg-brand-black text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-bold text-sm flex items-center gap-2">
-                    <i data-lucide="qr-code" class="w-4 h-4 text-brand-orange"></i>
-                    QR Code สำหรับลูกค้าสแกนสั่ง
-                </h3>
-                <button type="button" onclick="closeModal('share-qr-modal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <div class="p-6 flex flex-col items-center space-y-4">
-                <div id="share-qrcode-box" class="p-3 bg-white border-2 border-zinc-200 rounded-2xl"></div>
-                <div class="w-full space-y-2">
-                    <input type="text" id="share-link-input" readonly class="w-full px-3 py-2 rounded-xl bg-zinc-100 border border-zinc-300 text-xs text-center font-mono">
-                    <button type="button" onclick="copyShareLink()" class="w-full py-2.5 rounded-xl bg-brand-orange text-white font-bold text-sm">คัดลอกลิงก์ลูกค้า (?mode=customer)</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 6. Reset Queue Confirmation Modal -->
-    <div id="reset-queue-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl">
-            <div class="bg-red-600 text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-bold text-sm flex items-center gap-2">
-                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                    ยืนยันรีเซ็ตเลขคิว
-                </h3>
-                <button type="button" onclick="closeModal('reset-queue-modal')" class="text-red-100 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <div class="p-5 space-y-4">
-                <p class="text-xs sm:text-sm text-zinc-700 leading-relaxed">
-                    คุณต้องการรีเซ็ตตัวนับเลขคิวให้กลับไปเริ่มที่ <strong class="text-brand-orange font-display">A001</strong> หรือไม่?
-                </p>
-                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs text-amber-900">
-                    <strong>หมายเหตุ:</strong> ประวัติออเดอร์, รายงานขาย และประวัติตรวจสลิปย้อนหลังจะยังคงถูกเก็บไว้ทั้งหมดไม่หายครับ
-                </div>
-                <div class="flex gap-2">
-                    <button type="button" onclick="closeModal('reset-queue-modal')" class="flex-1 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 font-bold text-sm">ยกเลิก</button>
-                    <button type="button" onclick="confirmResetQueue()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow">ยืนยันรีเซ็ต</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 8. Edit Cart Item Modal -->
-    <div id="edit-cart-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl">
-            <div class="bg-brand-black text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-bold text-sm flex items-center gap-2">
-                    <i data-lucide="pencil" class="w-4 h-4 text-brand-orange"></i>
-                    แก้ไขรายการในตะกร้า
-                </h3>
-                <button type="button" onclick="closeModal('edit-cart-modal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <div class="p-5 space-y-4">
-                <input type="hidden" id="ec-index">
-                <div>
-                    <div id="ec-product-name" class="font-extrabold text-sm text-brand-black"></div>
-                    <div id="ec-design-info" class="text-xs text-zinc-500 mt-0.5"></div>
-                </div>
-                <div class="space-y-2">
-                    <div class="flex items-center justify-between">
-                        <label class="block text-xs font-bold text-zinc-600">รายการฟิล์มในงานนี้ (แก้ไขได้ทีละชิ้น)</label>
-                        <button type="button" onclick="addEditCartDesignRow()" class="text-[11px] font-bold text-brand-orange hover:underline flex items-center gap-1">
-                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> เพิ่มฟิล์ม
-                        </button>
-                    </div>
-                    <div id="ec-designs-list" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
-                </div>
-                <div id="ec-blank-fields" class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-zinc-600 mb-1">สี</label>
-                        <select id="ec-color" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm font-bold bg-white"></select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-zinc-600 mb-1">ไซส์</label>
-                        <select id="ec-size" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm font-bold bg-white"></select>
+                        <label class="block text-xs font-bold mb-1">สต็อก (ชิ้น)</label>
+                        <input type="number" id="d-stock" min="0" value="20" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-sm font-bold">
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
@@ -1168,10 +1095,139 @@
         </div>
     </div>
 
+    <!-- 10. Cart Modal (Opened from Header Cart Icon) -->
+    <div id="cart-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-zinc-200">
+            <div class="bg-brand-black text-white px-5 py-4 flex items-center justify-between sticky top-0 z-10">
+                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                    <i data-lucide="shopping-cart" class="w-4 h-4 text-brand-orange"></i>
+                    ตะกร้าสินค้า
+                    <span id="cart-count-badge" class="bg-brand-orange text-white text-xs font-black px-2.5 py-0.5 rounded-full">0 รายการ</span>
+                </h3>
+                <button type="button" onclick="closeModal('cart-modal')" class="text-zinc-400 hover:text-white transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-4">
+                <div id="cart-items-list" class="space-y-3 max-h-64 overflow-y-auto pr-1"></div>
+
+                <!-- Press Fee Checkbox (Film-only only) -->
+                <div id="cart-press-box" class="hidden">
+                    <label class="flex items-start gap-2.5 bg-orange-50 border-2 border-orange-300 rounded-2xl p-3 cursor-pointer hover:bg-orange-100/70 transition">
+                        <input type="checkbox" id="cart-press-checkbox" onchange="togglePressService(this.checked)" class="w-4 h-4 mt-0.5 accent-brand-orange shrink-0">
+                        <div class="text-xs text-orange-950">
+                            <div class="font-bold">ให้ร้านรีดลายให้ด้วย (+฿50 เหมาไม่จำกัดจุด)</div>
+                            <div class="text-[11px] text-orange-800">สำหรับซื้อเฉพาะฟิล์ม คิดครั้งเดียวต่อออเดอร์</div>
+                        </div>
+                    </label>
+                </div>
+                <div id="cart-free-press-badge" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5 text-xs text-emerald-800 font-bold flex items-center gap-1.5">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                    รีดให้ฟรี! (ซื้อพร้อมเสื้อ/กระเป๋าของร้าน)
+                </div>
+
+                <!-- Totals Breakdown -->
+                <div class="pt-3 border-t border-zinc-200 space-y-1.5 text-xs sm:text-sm">
+                    <div class="flex justify-between text-zinc-600">
+                        <span>ยอดรวมก่อน VAT</span>
+                        <span id="cart-subtotal" class="font-display font-bold">฿0.00</span>
+                    </div>
+                    <div class="flex justify-between text-zinc-600 gap-2">
+                        <span class="text-xs">ค่ารีด (เฉพาะฟิล์ม - เหมา)</span>
+                        <span id="cart-press-fee" class="font-display font-bold shrink-0">฿0.00</span>
+                    </div>
+                    <div class="flex justify-between text-zinc-600">
+                        <span>VAT 7%</span>
+                        <span id="cart-vat" class="font-display font-bold">฿0.00</span>
+                    </div>
+                    <div class="flex justify-between items-baseline pt-2 border-t border-dashed border-zinc-300">
+                        <span class="font-extrabold text-brand-black">ยอดสุทธิที่ต้องชำระ</span>
+                        <span id="cart-total" class="font-display font-black text-xl text-brand-orange">฿0.00</span>
+                    </div>
+                </div>
+
+                <!-- Customer Info -->
+                <div class="pt-3 border-t border-zinc-200 space-y-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-700 mb-1">ชื่อเล่น (ไม่บังคับ)</label>
+                        <input type="text" id="customer-nickname" placeholder="เช่น มายด์, นนท์" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 focus:border-brand-orange focus:outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-700 mb-1">เบอร์โทรศัพท์ (ผูกหลายคิวได้)</label>
+                        <input type="tel" id="customer-phone" placeholder="เช่น 0812345678" class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 focus:border-brand-orange focus:outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-700 mb-1">หมายเหตุเพิ่มเติม</label>
+                        <textarea id="customer-note" rows="2" placeholder="เช่น วางลายกลางอก..." class="w-full px-3.5 py-2 rounded-xl border border-zinc-300 focus:border-brand-orange focus:outline-none text-xs"></textarea>
+                    </div>
+                </div>
+
+                <button type="button" onclick="confirmOrder()" id="btn-confirm-order" class="w-full py-3.5 rounded-2xl bg-brand-black hover:bg-zinc-800 disabled:opacity-40 text-white font-bold text-sm flex items-center justify-center gap-2 shadow transition">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i>
+                    ยืนยันสั่งซื้อ & รับบัตรคิว
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notification -->
     <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] bg-brand-black text-white px-5 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2">
         <i data-lucide="bell" class="w-4 h-4 text-brand-orange"></i>
         <span id="toast-msg"></span>
+    </div>
+
+    <!-- TUM-LAB Animated Mascot -->
+    <div id="tum-mascot" onclick="mascotPoke()" class="absolute bottom-4 right-4 z-[90] flex flex-col items-end gap-1.5 cursor-pointer select-none transition-all duration-700 ease-in-out mascot-enter" title="คลิกทักทายน้องแล็บตั้ม (TUM-LAB)!">
+        <div id="tum-mascot-bubble" class="bg-brand-black text-white text-[11px] font-bold px-3 py-1.5 rounded-2xl rounded-br-sm shadow-lg border border-orange-400/50 max-w-[190px] text-right leading-snug">
+            YO! ยินดีต้อนรับสู่ TUM-LAB ⚡
+        </div>
+        <div class="w-[78px] h-[86px] sm:w-[92px] sm:h-[100px] drop-shadow-2xl mascot-float hover:scale-110 transition-transform">
+            <!-- Art-Toy Streetwear Mascot SVG -->
+            <svg viewBox="0 0 80 88" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Street Halo / Lab Spark -->
+                <path d="M40 4L42 10H38L40 4Z" fill="#F97316"/>
+                <circle cx="40" cy="11" r="2.5" fill="#111111"/>
+                <!-- Bucket Hat / Art Cap -->
+                <path d="M18 28C18 15 28 11 40 11C52 11 62 15 62 28H18Z" fill="#111111"/>
+                <path d="M12 28H68C68 28 63 32 40 32C17 32 12 28 12 28Z" fill="#F97316" stroke="#111111" stroke-width="2.5"/>
+                <!-- Sculpted Art-Toy Head -->
+                <rect x="20" y="29" width="40" height="23" rx="9" fill="#FFFFFF" stroke="#111111" stroke-width="3"/>
+                <!-- Sleek Cyber Visor / Street Shades -->
+                <path d="M19 36C19 34 21 33 23 33H57C59 33 61 34 61 36V39C61 43 57 45 52 45H46C43 45 41.5 42 40 42C38.5 42 37 45 34 45H28C23 45 19 43 19 39V36Z" fill="#111111"/>
+                <!-- Neon Visor Glint -->
+                <g class="mascot-eye">
+                    <path d="M25 38H34" stroke="#F97316" stroke-width="2.8" stroke-linecap="round"/>
+                    <path d="M46 38H55" stroke="#F97316" stroke-width="2.8" stroke-linecap="round"/>
+                    <circle cx="29" cy="36.2" r="1" fill="#FFFFFF"/>
+                    <circle cx="50" cy="36.2" r="1" fill="#FFFFFF"/>
+                </g>
+                <!-- Confident Smirk -->
+                <path d="M35 48.5C37.5 50 42 49.5 45 47.5" stroke="#111111" stroke-width="2" stroke-linecap="round"/>
+                <!-- Oversized Hoodie Body -->
+                <path d="M21 53C21 51 23 50 25 50H55C57 50 59 51 59 53L63 72C63 74 61 75 59 75H21C19 75 17 74 17 72L21 53Z" fill="#111111" stroke="#111111" stroke-width="2.5"/>
+                <!-- Hoodie Collar & Drawstrings -->
+                <path d="M31 51L35 57L40 53L45 57L49 51" fill="#F97316"/>
+                <line x1="35" y1="57" x2="35" y2="63" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="45" y1="57" x2="45" y2="63" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+                <!-- Geometric T-Logo on Chest -->
+                <rect x="31" y="61" width="18" height="10" rx="2.5" fill="#F97316"/>
+                <path d="M35 63.5H45V65.5H41.2V69.2H38.8V65.5H35V63.5Z" fill="#111111"/>
+                <!-- Left Hand Pocket -->
+                <path d="M18 57L11 63" stroke="#111111" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="10" cy="64" r="3.5" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+                <!-- Right Hand Holding Art Squeegee -->
+                <g class="mascot-arm-wave">
+                    <path d="M58 55L67 45" stroke="#111111" stroke-width="5" stroke-linecap="round"/>
+                    <rect x="63" y="30" width="12" height="7" rx="2" transform="rotate(-12 63 30)" fill="#F97316" stroke="#111111" stroke-width="2"/>
+                    <rect x="62" y="36" width="14" height="4" rx="1" transform="rotate(-12 62 36)" fill="#111111"/>
+                    <circle cx="67" cy="45" r="3.5" fill="#FFFFFF" stroke="#111111" stroke-width="2.2"/>
+                </g>
+                <!-- Chunky Street Sneakers -->
+                <rect x="23" y="75" width="13" height="7" rx="3.5" fill="#FFFFFF" stroke="#111111" stroke-width="2.5"/>
+                <rect x="44" y="75" width="13" height="7" rx="3.5" fill="#FFFFFF" stroke="#111111" stroke-width="2.5"/>
+                <path d="M25 79H34" stroke="#F97316" stroke-width="2" stroke-linecap="round"/>
+                <path d="M46 79H55" stroke="#F97316" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </div>
     </div>
 
     <!-- ==================== SCRIPT ==================== -->
@@ -1188,6 +1244,15 @@
             SETTINGS: 'dtf_lab_settings_v3',
             MY_TICKETS: 'dtf_lab_my_tickets_v3'
         };
+        const LAST_VIEW_KEY = 'tum_lab_last_view_v3';
+
+        function saveLastView(mode, subView = null) {
+            const cur = loadJSON(LAST_VIEW_KEY, { mode: 'customer', cashierTab: 'orders', customerView: 'order' });
+            cur.mode = mode || cur.mode;
+            if (mode === 'cashier' && subView) cur.cashierTab = subView;
+            if (mode === 'customer' && subView) cur.customerView = subView;
+            try { localStorage.setItem(LAST_VIEW_KEY, JSON.stringify(cur)); } catch {}
+        }
 
         const getTodayYMD = () => {
             const d = new Date();
@@ -1208,10 +1273,16 @@
         // รับข้อมูลเรียลไทม์จาก Firebase เมื่อเครื่องอื่นอัปเดตออเดอร์ / คิว / สลิป
         window.applyRemoteState = (key, val) => {
             if (key === KEYS.ORDERS && Array.isArray(val)) {
+                const prevIds = new Set(allOrders.map(o => o.id));
+                const hasNewOrder = val.some(o => !prevIds.has(o.id) && o.status === 'pending');
                 allOrders = val;
                 checkMyTicketsAlerts();
                 if (!document.getElementById('section-cashier').classList.contains('hidden')) {
                     renderCashierOrders();
+                    if (hasNewOrder) {
+                        playStatusSound('order');
+                        showToast('🔔 มีออเดอร์ใหม่เข้ามา!');
+                    }
                 }
                 renderMyTicketsBar();
                 if (activeOrderId) renderActiveTicket();
@@ -1257,10 +1328,10 @@
         ];
 
         const defaultDesigns = [
-            { id: 'd-dtf-001', code: 'DTF-001', cat: 'DTF', width: 20, height: 24, price: 50, color: '#F97316', img: '' },
-            { id: 'd-dtf-002', code: 'DTF-002', cat: 'DTF', width: 10, height: 10, price: 30, color: '#111111', img: '' },
-            { id: 'd-pat-001', code: 'PAT-001', cat: 'PAT', width: 8, height: 8, price: 45, color: '#0EA5E9', img: '' },
-            { id: 'd-vel-001', code: 'VEL-001', cat: 'VEL', width: 18, height: 12, price: 65, color: '#10B981', img: '' }
+            { id: 'd-dtf-001', code: 'DTF-001', cat: 'DTF', width: 20, height: 24, price: 50, stock: 20, color: '#F97316', img: '' },
+            { id: 'd-dtf-002', code: 'DTF-002', cat: 'DTF', width: 10, height: 10, price: 30, stock: 15, color: '#111111', img: '' },
+            { id: 'd-pat-001', code: 'PAT-001', cat: 'PAT', width: 8, height: 8, price: 45, stock: 4, color: '#0EA5E9', img: '' },
+            { id: 'd-vel-001', code: 'VEL-001', cat: 'VEL', width: 18, height: 12, price: 65, stock: 12, color: '#10B981', img: '' }
         ];
 
         let settings = loadJSON(KEYS.SETTINGS, defaultSettings);
@@ -1273,34 +1344,61 @@
         let lastQueueResetAt = Number(localStorage.getItem(KEYS.LAST_RESET_AT) || 0);
         let myTicketIds = loadJSON(KEYS.MY_TICKETS, []);
 
-        let isCashierAuthed = sessionStorage.getItem('tum_lab_cashier_authed') === '1';
         let cart = [];
         let filmPressService = false;
         let activeOrderId = null;
+        let lastKnownStatuses = {};
+        let pendingSlipUpload = { orderId: null, dataUrl: '' };
         let cashTargetOrderId = null;
         let currentCashRoundingMode = 'floor';
         let activeSlipAuditId = null;
         let reportMode = 'daily';
-        let pendingSlipUpload = { orderId: null, dataUrl: '' };
-        const lastKnownStatuses = {};
 
-        // จำหน้าล่าสุดที่เปิดอยู่ เพื่อให้เวลารีเฟรชหน้าจอยังกลับมาหน้าเดิม
-        const LAST_VIEW_KEY = 'tum_lab_last_view_v3';
-        const saveLastView = (mode, sub = '') => {
+        let isCashierAuthed = sessionStorage.getItem('tum_lab_cashier_authed') === '1';
+        function playStatusSound(type = 'order') {
             try {
-                const cur = loadJSON(LAST_VIEW_KEY, { mode: 'customer', cashierTab: 'orders', customerView: 'order' });
-                if (mode) cur.mode = mode;
-                if (mode === 'cashier' && sub) cur.cashierTab = sub;
-                if (mode === 'customer' && sub) cur.customerView = sub;
-                localStorage.setItem(LAST_VIEW_KEY, JSON.stringify(cur));
-            } catch {}
-        };
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+                const notes = type === 'order' ? [880, 1174.66, 1567.98] : (type === 'ready' ? [523.25, 659.25, 783.99] : [659.25, 880]);
+                notes.forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.12);
+                    gain.gain.setValueAtTime(0.001, now + i * 0.12);
+                    gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.12 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.28);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.12);
+                    osc.stop(now + i * 0.12 + 0.3);
+                });
+            } catch (e) {
+                console.warn('Audio notification error:', e);
+            }
+        }
 
-        // บีบอัดรูปภาพอัตโนมัติก่อนบันทึก เพื่อไม่ให้เกินขนาด localStorage (5MB) และ Firestore (1MB)
+        function updateLowStockAlert() {
+            const banner = document.getElementById('cashier-low-stock-banner');
+            const listEl = document.getElementById('cashier-low-stock-list');
+            if (!banner || !listEl) return;
+            const lowItems = designs.filter(d => Number(d.stock ?? 0) < 5);
+            if (lowItems.length === 0) {
+                banner.classList.add('hidden');
+                listEl.innerHTML = '';
+            } else {
+                banner.classList.remove('hidden');
+                listEl.innerHTML = lowItems.map(d => `<span class="inline-flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-lg mr-1.5 mb-1 font-bold">${d.code} (เหลือ ${Number(d.stock ?? 0)} ชิ้น)</span>`).join('');
+            }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
         function compressImageFile(file, maxDim = 640, quality = 0.72) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
-                reader.onerror = reject;
+                reader.onerror = () => reject(new Error('File read error'));
                 reader.onload = () => {
                     const img = new Image();
                     img.onerror = () => resolve(reader.result);
@@ -1344,7 +1442,8 @@
         let mockupFilms = [];
         let selectedMockupFilmId = null;
         let mockupSide = 'front';
-
+        let mockupSpot = 'center';
+        let mockupTransform = { x: 50, y: 36, scale: 100, rotate: 0 };
         const formatMoney = (n) => `฿${Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
         const showToast = (msg) => {
@@ -1599,6 +1698,7 @@
             renderMockupDesignSearch();
             modal.classList.remove('hidden');
             if (typeof lucide !== 'undefined') lucide.createIcons();
+            if (typeof window.syncMascotContext === 'function') window.syncMascotContext();
         };
         window.setMockupSide = (side) => {
             mockupSide = side;
@@ -1609,15 +1709,169 @@
         window.renderMockupStage = () => {
             const stage = document.getElementById('preview-stage');
             const details = document.getElementById('preview-details');
+            const layerCountEl = document.getElementById('mockup-layer-count');
+            const layersListEl = document.getElementById('mockup-layers-list');
             if (!stage) return;
-            const prod = products.find(p => p.id === temp.productId) || products[0];
+
+            const isFilmOnly = temp.productId === '__FILM__';
+            const prod = (!isFilmOnly && products.find(p => p.id === temp.productId)) || products[0];
             const bgImg = (prod?.colorImgs && prod.colorImgs[temp.color]) ? prod.colorImgs[temp.color] : (prod?.img || '');
             const spec = prod?.sizeSpecs?.[temp.size] || '';
-            stage.style.backgroundColor = getColorHex(temp.color);
-            stage.innerHTML = bgImg
-                ? `<img src="${bgImg}" class="w-full h-full object-contain pointer-events-none">`
-                : `<div class="w-full h-full flex items-center justify-center text-zinc-400 text-xs font-bold">${prod?.name || 'สินค้า'} • สี${temp.color}</div>`;
-            if (details) details.innerHTML = `<strong>${prod?.name || ''}</strong> • สี${temp.color} • ไซส์ ${temp.size}${spec ? ` (${spec})` : ''} • ด้าน${mockupSide === 'front' ? 'หน้า' : 'หลัง'}`;
+            const bgHex = getColorHex(temp.color);
+            const selDesign = designs.find(d => d.id === temp.designId);
+
+            // คำนวณตำแหน่งวางลายบน Mock-up
+            const spotStyles = {
+                left:   'top:29%; left:54%; width:18%; transform:translate(-50%,-50%);',
+                center: 'top:36%; left:50%; width:36%; transform:translate(-50%,-50%);',
+                right:  'top:29%; left:46%; width:18%; transform:translate(-50%,-50%);',
+                back:   'top:35%; left:50%; width:40%; transform:translate(-50%,-50%);'
+            };
+            const currentSpot = mockupSide === 'back' ? 'back' : mockupSpot;
+            const filmStyle = spotStyles[currentSpot] || spotStyles.center;
+
+            // คำนวณสัดส่วนความกว้างฟิล์มตามขนาดจริง (ซม.) ที่แคชเชียร์บันทึกไว้
+            const prodMaxW = Number(prod?.maxW || 36);
+            const designRealW = Number(selDesign?.width || 15);
+            const realWidthPct = Math.max(14, Math.min(72, Math.round((designRealW / prodMaxW) * 68)));
+
+            // วาดพื้นหลังสินค้า (ถ้ายังไม่มีรูปจริง จะวาดโครงเสื้อ/กระเป๋า SVG จำลองตามสีที่เลือก)
+            const isTote = prod?.id === 'tote';
+            const fallbackStroke = (temp.color === 'ดำ' || temp.color === 'กรม') ? '#3f3f46' : '#d4d4d8';
+            const fallbackSvg = isTote
+                ? `<svg viewBox="0 0 240 280" class="w-4/5 h-4/5 drop-shadow-md">
+                        <path d="M85 80 C85 30, 155 30, 155 80" fill="none" stroke="${bgHex}" stroke-width="14" stroke-linecap="round"/>
+                        <path d="M85 80 C85 30, 155 30, 155 80" fill="none" stroke="${fallbackStroke}" stroke-width="2" stroke-linecap="round"/>
+                        <rect x="48" y="80" width="144" height="170" rx="10" fill="${bgHex}" stroke="${fallbackStroke}" stroke-width="3"/>
+                   </svg>`
+                : `<svg viewBox="0 0 260 280" class="w-full h-full drop-shadow-md">
+                        <path d="M82 32 L50 48 L14 96 L46 118 L66 94 L66 252 L194 252 L194 94 L214 118 L246 96 L210 48 L178 32 C164 56, 96 56, 82 32 Z"
+                              fill="${bgHex}" stroke="${fallbackStroke}" stroke-width="3" stroke-linejoin="round"/>
+                        ${mockupSide === 'front' ? `<path d="M92 34 C110 56, 150 56, 168 34" fill="none" stroke="${fallbackStroke}" stroke-width="2.5"/>` : ''}
+                   </svg>`;
+
+            // วาดลายฟิล์มซ้อนทับบนสินค้า (ล็อกขนาดตามสัดส่วนจริงในระบบ)
+            const filmOverlay = selDesign ? `
+                <div id="mockup-draggable-film"
+                     class="mockup-item absolute flex items-center justify-center rounded-lg drop-shadow-lg border-2 border-dashed border-orange-400/70 p-0.5"
+                     style="top:${mockupTransform.y}%; left:${mockupTransform.x}%; width:${realWidthPct}%; transform:translate(-50%,-50%) rotate(${mockupTransform.rotate}deg);">
+                    ${selDesign.img
+                        ? `<img src="${selDesign.img}" alt="${selDesign.code}" class="w-full h-auto object-contain rounded pointer-events-none" draggable="false">`
+                        : `<div class="w-full aspect-square rounded-xl flex flex-col items-center justify-center text-white font-display font-black text-xs sm:text-sm border-2 border-white/80 shadow-md p-1 text-center pointer-events-none" style="background:${selDesign.color || '#F97316'}">
+                               <span>${selDesign.code}</span>
+                               <span class="text-[9px] font-normal opacity-90">${selDesign.width}×${selDesign.height} ซม.</span>
+                           </div>`}
+                </div>` : '';
+
+            stage.style.backgroundColor = '#f4f4f5';
+            stage.innerHTML = `
+                <div id="mockup-stage-inner" class="relative w-full h-full flex items-center justify-center p-4 overflow-hidden">
+                    ${bgImg
+                        ? `<img src="${bgImg}" alt="${prod?.name || 'สินค้า'}" class="w-full h-full object-contain pointer-events-none" draggable="false">`
+                        : fallbackSvg}
+                    ${filmOverlay}
+                    <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/70 text-white text-[10px] font-bold pointer-events-none">
+                        ด้าน${mockupSide === 'front' ? 'หน้า' : 'หลัง'} • สี${temp.color} • ${temp.size}${selDesign ? ` • ขนาดจริง ${selDesign.width}×${selDesign.height} ซม.` : ''}
+                    </div>
+                </div>`;
+
+            // เปิดใช้งานการลากฟิล์มอย่างอิสระ (รองรับทั้งเมาส์และมือถือ)
+            const dragEl = document.getElementById('mockup-draggable-film');
+            const stageInner = document.getElementById('mockup-stage-inner');
+            if (dragEl && stageInner) {
+                let dragging = false;
+                const onStart = (ev) => {
+                    dragging = true;
+                    ev.preventDefault();
+                };
+                const onMove = (ev) => {
+                    if (!dragging) return;
+                    const rect = stageInner.getBoundingClientRect();
+                    const pt = ev.touches ? ev.touches[0] : ev;
+                    const xPct = ((pt.clientX - rect.left) / rect.width) * 100;
+                    const yPct = ((pt.clientY - rect.top) / rect.height) * 100;
+                    mockupTransform.x = Math.max(8, Math.min(92, xPct));
+                    mockupTransform.y = Math.max(8, Math.min(92, yPct));
+                    dragEl.style.left = `${mockupTransform.x}%`;
+                    dragEl.style.top = `${mockupTransform.y}%`;
+                };
+                const onEnd = () => { dragging = false; };
+                dragEl.addEventListener('mousedown', onStart);
+                dragEl.addEventListener('touchstart', onStart, { passive: false });
+                window.addEventListener('mousemove', onMove);
+                window.addEventListener('touchmove', onMove, { passive: false });
+                window.addEventListener('mouseup', onEnd);
+                window.addEventListener('touchend', onEnd);
+            }
+
+            if (details) {
+                details.innerHTML = `<strong>${isFilmOnly ? 'ซื้อเฉพาะแผ่นฟิล์ม' : (prod?.name || '')}</strong> • สี${temp.color} • ไซส์ ${temp.size}${spec ? ` (${spec})` : ''} • ด้าน${mockupSide === 'front' ? 'หน้า' : 'หลัง'}${selDesign ? ` • ลาย <strong>${selDesign.code}</strong> (${selDesign.width}×${selDesign.height} ซม. ตามจริง)` : ''} • หมุน ${mockupTransform.rotate}°`;
+            }
+
+            if (layerCountEl) layerCountEl.textContent = selDesign ? '1' : '0';
+            if (layersListEl) {
+                layersListEl.innerHTML = selDesign
+                    ? `<div class="space-y-2.5 bg-orange-50 border border-orange-200 rounded-xl p-3 text-xs">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-brand-black">${selDesign.code} <span class="text-zinc-500 font-normal">(${mockupSide === 'front' ? 'หน้า' : 'หลัง'})</span></span>
+                                <span class="font-display font-bold text-brand-orange">${formatMoney(selDesign.price)}</span>
+                            </div>
+                            <div class="bg-white/80 border border-orange-200 rounded-lg px-2.5 py-1.5 text-[11px] text-zinc-700 font-bold flex items-center justify-between">
+                                <span>ขนาดฟิล์มจริง (ล็อกตามระบบ)</span>
+                                <span class="text-brand-orange">${selDesign.width} × ${selDesign.height} ซม.</span>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[11px] font-bold text-zinc-700 mb-0.5">
+                                    <span>หมุนลาย (องศา)</span>
+                                    <span id="mockup-rot-val">${mockupTransform.rotate}°</span>
+                                </div>
+                                <input type="range" min="-180" max="180" value="${mockupTransform.rotate}" oninput="updateMockupTransform('rotate', this.value)" class="w-full accent-brand-orange">
+                            </div>
+                            <button type="button" onclick="resetMockupTransform()" class="w-full py-1.5 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-300 text-[11px] font-bold text-zinc-700 transition">รีเซ็ตตำแหน่ง / มุมหมุน</button>
+                        </div>`
+                    : `<div class="text-center text-xs text-zinc-400 py-4">ยังไม่ได้เลือกลายฟิล์ม</div>`;
+            }
+        };
+
+        window.closeModal = (id) => {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+            if (id === 'preview-modal' && typeof window.syncMascotContext === 'function') {
+                window.syncMascotContext();
+            }
+        };
+
+        window.updateMockupTransform = (prop, val) => {
+            if (prop !== 'rotate') return;
+            mockupTransform.rotate = Number(val);
+            const dragEl = document.getElementById('mockup-draggable-film');
+            if (dragEl) {
+                dragEl.style.transform = `translate(-50%,-50%) rotate(${mockupTransform.rotate}deg)`;
+            }
+            const rv = document.getElementById('mockup-rot-val');
+            if (rv) rv.textContent = `${mockupTransform.rotate}°`;
+        };
+
+        window.resetMockupTransform = () => {
+            mockupTransform = { x: 50, y: 36, scale: 100, rotate: 0 };
+            renderMockupStage();
+        };
+
+        window.clearMockupFilms = () => {
+            temp.designId = null;
+            mockupFilms = [];
+            selectedMockupFilmId = null;
+            mockupTransform = { x: 50, y: 36, scale: 100, rotate: 0 };
+            renderMockupStage();
+            renderBuilder();
+            showToast('ล้างลายฟิล์มบน Mock-up แล้ว');
+        };
+
+        window.addMockupToCart = () => {
+            const selDesign = designs.find(d => d.id === temp.designId);
+            if (!selDesign) return showToast('กรุณาเลือกลายฟิล์มก่อนเพิ่มลงตะกร้า');
+            addTempToCart();
+            closeModal('preview-modal');
         };
         window.renderMockupDesignSearch = () => {
             const res = document.getElementById('mockup-search-results');
@@ -1626,49 +1880,18 @@
             const list = designs.filter(d => !q || d.code.toLowerCase().includes(q) || d.cat.toLowerCase().includes(q));
             res.innerHTML = list.map(d => `<button type="button" onclick="selectTempDesign('${d.id}'); renderMockupStage();" class="w-full px-3 py-1.5 rounded-xl bg-zinc-50 hover:bg-orange-50 border border-zinc-200 text-left text-xs font-bold flex justify-between"><span>${d.code}</span><span class="text-brand-orange">${formatMoney(d.price)}</span></button>`).join('');
         };
-        window.snapSelectedFilm = () => {};
-        window.clearMockupFilms = () => { mockupFilms = []; selectedMockupFilmId = null; renderMockupStage(); };
-        window.addMockupToCart = () => { addTempToCart(); closeModal('preview-modal'); };
-
-        function renderEditCartDesigns() {
-            const container = document.getElementById('ec-designs-list');
-            if (!container) return;
-            if (editCartDesigns.length === 0) {
-                container.innerHTML = `<div class="text-xs text-zinc-400 text-center py-3 bg-zinc-50 rounded-xl border border-dashed border-zinc-300">ต้องมีลายฟิล์มอย่างน้อย 1 ชิ้น</div>`;
-                return;
-            }
-            container.innerHTML = editCartDesigns.map((fe, i) => `
-                <div class="flex items-center gap-1.5 bg-zinc-50 p-2 rounded-xl border border-zinc-200">
-                    <span class="w-5 h-5 rounded-md bg-brand-black text-white text-[10px] font-black flex items-center justify-center shrink-0">${i + 1}</span>
-                    <select onchange="updateEditCartDesignRow(${i}, 'designId', this.value)" class="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-zinc-300 text-xs font-bold bg-white">
-                        ${fe.designId === '__KEEP__' ? `<option value="__KEEP__" selected>คงลายเดิม: ${fe.designCode}</option>` : ''}
-                        ${designs.map(d => `<option value="${d.id}" ${d.id === fe.designId ? 'selected' : ''}>${d.code} (${d.width}×${d.height} • ฿${d.price})</option>`).join('')}
-                    </select>
-                    <select onchange="updateEditCartDesignRow(${i}, 'side', this.value)" class="w-16 px-1.5 py-1.5 rounded-lg border border-zinc-300 text-[11px] font-bold bg-white shrink-0">
-                        <option value="front" ${fe.side !== 'back' ? 'selected' : ''}>หน้า</option>
-                        <option value="back" ${fe.side === 'back' ? 'selected' : ''}>หลัง</option>
-                    </select>
-                    <button type="button" onclick="removeEditCartDesignRow(${i})" class="p-1.5 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition shrink-0" title="ลบลายนี้">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-            `).join('');
-            lucide.createIcons();
-        }
-
-        window.updateEditCartDesignRow = (i, field, val) => {
-            if (!editCartDesigns[i]) return;
-            if (field === 'designId') {
-                editCartDesigns[i].designId = val;
-                if (val !== '__KEEP__') {
-                    const d = designs.find(x => x.id === val);
-                    if (d) {
-                        editCartDesigns[i].designCode = d.code;
-                        editCartDesigns[i].price = Number(d.price || 0);
-                    }
-                }
-            } else if (field === 'side') {
-                editCartDesigns[i].side = val;
+        window.snapSelectedFilm = (spot) => {
+            mockupSpot = spot;
+            if (spot === 'left') mockupTransform = { ...mockupTransform, x: 58, y: 29, scale: 55 };
+            else if (spot === 'right') mockupTransform = { ...mockupTransform, x: 42, y: 29, scale: 55 };
+            else if (spot === 'back') mockupTransform = { ...mockupTransform, x: 50, y: 35, scale: 110 };
+            else mockupTransform = { ...mockupTransform, x: 50, y: 36, scale: 100 };
+            if (spot === 'back') setMockupSide('back');
+            else {
+                mockupSide = 'front';
+                document.getElementById('mockup-side-front').className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-black text-white';
+                document.getElementById('mockup-side-back').className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600';
+                renderMockupStage();
             }
         };
 
@@ -1762,7 +1985,16 @@
 
         function renderCart() {
             const listEl = document.getElementById('cart-items-list');
-            document.getElementById('cart-count-badge').textContent = `${cart.length} รายการ`;
+            const totalQty = cart.reduce((s, it) => s + Number(it.qty || 1), 0);
+            const hBadge = document.getElementById('header-cart-badge');
+            if (hBadge) {
+                hBadge.textContent = totalQty;
+                hBadge.classList.toggle('bg-zinc-600', totalQty === 0);
+                hBadge.classList.toggle('bg-brand-orange', totalQty > 0);
+            }
+            const cBadge = document.getElementById('cart-count-badge');
+            if (cBadge) cBadge.textContent = `${cart.length} รายการ`;
+            if (!listEl) return;
             listEl.innerHTML = cart.length === 0
                 ? `<div class="text-center text-xs text-zinc-400 py-8">ยังไม่มีสินค้าในตะกร้า</div>`
                 : cart.map((it, i) => `
@@ -1801,6 +2033,13 @@
             lucide.createIcons();
         }
 
+        window.openCartModal = () => {
+            renderCart();
+            const modal = document.getElementById('cart-modal');
+            if (modal) modal.classList.remove('hidden');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        };
+
         window.confirmOrder = () => {
             if (cart.length === 0) return;
             checkDailyQueueReset(true);
@@ -1819,6 +2058,25 @@
             };
             allOrders.unshift(order);
             saveJSON(KEYS.ORDERS, allOrders);
+            // ตัดสต็อกฟิล์มตามรายการที่สั่ง
+            let designsChanged = false;
+            (order.items || []).forEach(it => {
+                const list = Array.isArray(it.designsList) && it.designsList.length > 0
+                    ? it.designsList
+                    : (it.designId ? [{ designId: it.designId }] : []);
+                list.forEach(fe => {
+                    const d = designs.find(x => x.id === fe.designId);
+                    if (d) {
+                        const cur = Number(d.stock ?? 0);
+                        d.stock = Math.max(0, cur - Number(it.qty || 1));
+                        designsChanged = true;
+                    }
+                });
+            });
+            if (designsChanged) {
+                saveJSON(KEYS.DESIGNS, designs);
+                updateLowStockAlert();
+            }
             myTicketIds.unshift(order.id);
             saveJSON(KEYS.MY_TICKETS, myTicketIds);
             lastKnownStatuses[order.id] = 'pending';
@@ -1831,11 +2089,15 @@
             if (tCb) tCb.checked = false;
             if (cCb) cCb.checked = false;
             document.getElementById('customer-note').value = '';
+            closeModal('cart-modal');
             renderCart();
             updateTicketBadges();
             playStatusSound('order');
             showToast(`สั่งซื้อสำเร็จ! ได้รับคิว ${queueNumber}`);
             openMyTicketsView();
+            if (typeof window.mascotSay === 'function') {
+                window.mascotSay(`ขอบคุณมากครับ! ได้คิว ${queueNumber} แล้ว รอเช็กสถานะตรงนี้ได้เลย 🙌`, 'ticket');
+            }
         };
 
         // ---------- MULTI-QUEUE TICKET TRACKER & SLIP UPLOAD ----------
@@ -1992,17 +2254,26 @@
                         </div>
 
                         <!-- Slip Upload & Auto-Verify Box -->
+                        ${lastSlip && (lastSlip.status === 'pending_review' || lastSlip.status === 'verified') ? `
+                            <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4 text-center space-y-1.5">
+                                <div class="inline-flex items-center gap-1.5 text-emerald-800 font-extrabold text-sm">
+                                    <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i>
+                                    ส่งสลิปยืนยันเรียบร้อยแล้ว
+                                </div>
+                                <div class="text-xs text-emerald-700">ระบบได้รับสลิปของคุณแล้ว (ส่งได้ 1 ครั้งต่อคิว) กรุณารอแคชเชียร์ตรวจสอบครับ</div>
+                            </div>
+                        ` : `
                         <div class="bg-white border-2 border-dashed border-brand-orange/60 rounded-2xl p-4 space-y-3">
                             <div class="text-xs sm:text-sm font-extrabold text-brand-black flex items-center gap-1.5">
                                 <i data-lucide="upload" class="w-4 h-4 text-brand-orange"></i>
-                                แนบสลิปโอนเงินเพื่อตรวจสอบยอดอัตโนมัติ
+                                แนบสลิปโอนเงินเพื่อตรวจสอบยอดอัตโนมัติ (ส่งได้ 1 ครั้ง)
                             </div>
                             ${lastSlip && lastSlip.status === 'mismatch' ? `
                                 <div class="bg-red-50 border border-red-200 rounded-xl p-2.5 text-xs text-red-700 font-bold">
-                                    ⚠ สลิปล่าสุดยอดไม่ตรง (${formatMoney(lastSlip.slipAmount)}) ส่วนต่าง ${formatMoney(lastSlip.diffAmount)} — กรุณาตรวจสอบและแนบใหม่
-                                </div>` : lastSlip && lastSlip.status === 'pending_review' ? `
-                                <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-800 font-bold">
-                                    ⏳ ส่งสลิปแล้ว กำลังรอแคชเชียร์ตรวจสอบยืนยัน
+                                    ⚠ สลิปล่าสุดยอดไม่ตรง (${formatMoney(lastSlip.slipAmount)}) ส่วนต่าง ${formatMoney(lastSlip.diffAmount)} — กรุณาติดต่อแคชเชียร์เพื่อตรวจสอบ
+                                </div>` : lastSlip && lastSlip.status === 'duplicate' ? `
+                                <div class="bg-zinc-100 border border-zinc-300 rounded-xl p-2.5 text-xs text-zinc-700 font-bold">
+                                    ⚠ ตรวจพบเลขอ้างอิงสลิปซ้ำ กรุณาติดต่อแคชเชียร์
                                 </div>` : ''}
                             <input type="file" accept="image/*" onchange="handleCustomerSlipFile('${o.id}', event)" class="w-full text-xs">
                             <div id="slip-preview-box" class="hidden flex justify-center">
@@ -2019,9 +2290,10 @@
                                 </div>
                             </div>
                             <button type="button" onclick="submitCustomerSlip('${o.id}')" class="w-full py-2.5 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-xs sm:text-sm shadow">
-                                ตรวจสอบสลิปและยืนยันการโอน
+                                ตรวจสอบสลิปและยืนยันการโอน (กดได้ครั้งเดียว)
                             </button>
                         </div>
+                        `}
                     ` : isPaid ? `
                         <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-center text-xs sm:text-sm font-bold text-emerald-800">
                             ✓ ขอบคุณที่ใช้บริการ ชำระเงินเรียบร้อยแล้ว
@@ -2062,6 +2334,12 @@
         window.submitCustomerSlip = (orderId) => {
             const o = allOrders.find(x => x.id === orderId);
             if (!o) return;
+            // ป้องกันการกดส่งสลิปซ้ำ (อนุญาตให้ส่งยืนยันได้เพียงครั้งเดียวต่อคิว)
+            const alreadySent = slipAudits.some(s => s.orderId === orderId && (s.status === 'pending_review' || s.status === 'verified'));
+            if (alreadySent || o.slipSubmittedOnce) {
+                showToast('คุณได้ส่งสลิปยืนยันสำหรับคิวนี้ไปแล้ว กรุณารอแคชเชียร์ตรวจสอบครับ');
+                return;
+            }
             const rawAmt = document.getElementById('slip-amount-input').value.trim();
             const slipAmt = rawAmt === '' ? null : Number(rawAmt);
             const refInput = document.getElementById('slip-ref-input').value.trim();
@@ -2107,6 +2385,7 @@
                 o.slipStatus = 'pending_review';
                 showToast('ส่งสลิปแล้ว รอแคชเชียร์ตรวจสอบยืนยัน');
             }
+            o.slipSubmittedOnce = true;
             saveJSON(KEYS.ORDERS, allOrders);
             pendingSlipUpload = { orderId: null, dataUrl: '' };
             updateSlipAlertBadge();
@@ -2138,6 +2417,7 @@
 
         function renderCashierOrders() {
             checkDailyQueueReset(false);
+            updateLowStockAlert();
             const today = new Date();
             document.getElementById('cashier-current-date').textContent = today.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
             document.getElementById('cashier-next-queue').textContent = `A${String(queueCounter + 1).padStart(3, '0')}`;
@@ -2706,8 +2986,11 @@
         function renderInventoryDesigns() {
             const grid = document.getElementById('inventory-designs-grid');
             if (!grid) return;
-            grid.innerHTML = designs.map(d => `
-                <div class="bg-white rounded-2xl p-2.5 border border-zinc-200 shadow-sm space-y-1.5">
+            grid.innerHTML = designs.map(d => {
+                const stock = Number(d.stock ?? 0);
+                const isLow = stock < 5;
+                return `
+                <div class="rounded-2xl p-2.5 border-2 shadow-sm space-y-1.5 ${isLow ? 'bg-red-50 border-red-500' : 'bg-white border-zinc-200'}">
                     ${d.img
                         ? `<img src="${d.img}" class="w-full h-24 object-contain rounded-xl bg-zinc-50">`
                         : `<div class="w-full h-24 rounded-xl flex items-center justify-center text-white font-display font-black text-sm" style="background:${d.color || '#F97316'}">${d.code}</div>`}
@@ -2716,12 +2999,17 @@
                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-zinc-100">${d.cat}</span>
                     </div>
                     <div class="text-[11px] text-zinc-500">${d.width}×${d.height} ซม. • ฿${d.price}</div>
+                    <div class="flex items-center justify-between text-[11px] font-bold px-2 py-1 rounded-lg ${isLow ? 'bg-red-600 text-white' : 'bg-emerald-50 text-emerald-700'}">
+                        <span>${isLow ? '⚠ ใกล้หมด!' : 'สต็อกคงเหลือ'}</span>
+                        <span>${stock} ชิ้น</span>
+                    </div>
                     <div class="flex gap-1 pt-1">
-                        <button type="button" onclick="openDesignModal('${d.id}')" class="flex-1 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-[11px] font-bold">แก้ไข</button>
+                        <button type="button" onclick="openDesignModal('${d.id}')" class="flex-1 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-[11px] font-bold">แก้ไข/เติมสต็อก</button>
                         <button type="button" onclick="deleteDesignItem('${d.id}')" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">ลบ</button>
                     </div>
-                </div>
-            `).join('') || `<div class="col-span-full text-center text-xs text-zinc-400 py-6">ยังไม่มีลายฟิล์ม</div>`;
+                </div>`;
+            }).join('') || `<div class="col-span-full text-center text-xs text-zinc-400 py-6">ยังไม่มีลายฟิล์ม</div>`;
+            updateLowStockAlert();
             lucide.createIcons();
         }
 
@@ -2734,6 +3022,8 @@
             document.getElementById('d-width').value = d ? d.width : 20;
             document.getElementById('d-height').value = d ? d.height : 25;
             document.getElementById('d-price').value = d ? d.price : 50;
+            const stockEl = document.getElementById('d-stock');
+            if (stockEl) stockEl.value = d ? Number(d.stock ?? 0) : 20;
             document.getElementById('d-img-data').value = d ? (d.img || '') : '';
             document.getElementById('d-file').value = '';
             document.getElementById('design-modal').classList.remove('hidden');
@@ -2759,6 +3049,7 @@
                 width: Number(document.getElementById('d-width').value || 20),
                 height: Number(document.getElementById('d-height').value || 25),
                 price: Number(document.getElementById('d-price').value || 0),
+                stock: Number(document.getElementById('d-stock')?.value ?? 20),
                 img: document.getElementById('d-img-data').value || '',
                 color: '#F97316'
             };
@@ -2925,6 +3216,7 @@
         renderCart();
         updateTicketBadges();
         updateSlipAlertBadge();
+        updateLowStockAlert();
         lucide.createIcons();
 
         // Hide TUM-LAB Loading Screen
@@ -2934,6 +3226,186 @@
                 if (loader) loader.classList.add('hide-loader');
             }, 1350);
         });
+
+        // ---------- TUM-LAB ANIMATED MASCOT ----------
+        const mascotOrderGuides = [
+            { text: 'YO! ยินดีต้อนรับสู่ TUM-LAB ⚡', target: null, pos: { bottom: '18px', right: '18px', left: 'auto', top: 'auto', align: 'items-end', rounded: 'rounded-br-sm' } },
+            { text: '① เริ่มจากเลือกเสื้อ/กระเป๋าตรงนี้เลย 👕', target: 'product-grid' },
+            { text: '② เลือกลายฟิล์มเท่ๆ ตรงนี้ครับ 🔥', target: 'design-grid' },
+            { text: 'กด "ดูตัวอย่างจริง" เพื่อเช็กสี/ไซส์ได้เลย 👀', target: 'temp-total-price' },
+            { text: 'กดไอคอนรถเข็นด้านบน เพื่อดูตะกร้าและยืนยันออเดอร์ 🛒', target: 'header-cart-btn' },
+            { text: 'สั่งแล้วติดตามคิวที่ปุ่ม "บัตรคิวของฉัน" ด้านบน 🎫', target: 'header-ticket-btn' },
+            { text: 'ขอบคุณที่แวะมาสร้างงานอาร์ตกับ TUM-LAB 🖤', target: null, pos: { bottom: '18px', left: '18px', right: 'auto', top: 'auto', align: 'items-start', rounded: 'rounded-bl-sm' } }
+        ];
+
+        const mascotTicketGuides = [
+            { text: 'ค้นหาเลขคิวหรือสลับดูคิวทั้งหมดตรงนี้ 🔍', target: 'ticket-search-input' },
+            { text: 'เช็กสถานะคิวและยอดโอนสุทธิได้ที่การ์ดนี้เลย 🎫', target: 'active-ticket-card' },
+            { text: 'เมื่อ "พร้อมรับของ" กดคัดลอกเลขบัญชีโอนและแนบสลิปได้ 1 ครั้งนะ 💸', target: 'active-ticket-card' },
+            { text: 'อยากสั่งเพิ่มอีกคิว กด "ย้อนกลับไปหน้าสั่งสินค้า" ด้านบนได้เลย ✨', target: 'header-ticket-btn' }
+        ];
+
+        const mascotCashierScripts = [
+            { text: '💬 สคริปต์เชียร์ขาย: "รับฟิล์มกำมะหยี่ (VEL) เพิ่มอีกจุดไหมคะ สีสวยนูนเท่มาก!"', target: null, fixedCorner: true },
+            { text: '💬 ก่อนปิดยอดโอน: "รับลายจุดเล็กเพิ่มที่อก/แขนไหมคะ รีดให้ฟรีพร้อมกันเลย!"', target: null, fixedCorner: true },
+            { text: '💬 เชียร์เพิ่มยอด: "เพิ่มบริการห่อของขวัญ +฿30 ให้เป็นเซตพร้อมมอบเลยไหมคะ 🎁"', target: null, fixedCorner: true },
+            { text: '💬 ปิดการขาย: "เช็กเลขบัญชี บจก.ทำมาหากิน2569 และยอดสุทธิก่อนโอนได้เลยค่ะ ✅"', target: null, fixedCorner: true }
+        ];
+
+        const mascotMockupGuides = [
+            { text: 'หน้า Mock-up มาแล้ว! ลากขยับลายฟิล์มบนเสื้อ/กระเป๋าได้เลย ✋', target: null, fixedCorner: true },
+            { text: 'ปรับหมุนองศาลายได้ที่แถบเลื่อนด้านขวา (ขนาดล็อกตามจริง) 🔄', target: null, fixedCorner: true },
+            { text: 'ลองกดสลับ "ด้านหน้า / ด้านหลัง" หรือปุ่มอกซ้าย-กลางอกได้นะ 👀', target: null, fixedCorner: true }
+        ];
+
+        let mascotIdx = 0;
+
+        function getActiveMascotGuides() {
+            const previewModal = document.getElementById('preview-modal');
+            if (previewModal && !previewModal.classList.contains('hidden')) {
+                return mascotMockupGuides;
+            }
+            const cashierSec = document.getElementById('section-cashier');
+            if (cashierSec && !cashierSec.classList.contains('hidden')) {
+                return mascotCashierScripts;
+            }
+            const ticketView = document.getElementById('customer-ticket-view');
+            if (ticketView && !ticketView.classList.contains('hidden')) {
+                return mascotTicketGuides;
+            }
+            return mascotOrderGuides;
+        }
+
+        function positionMascotAt(guide) {
+            const el = document.getElementById('tum-mascot');
+            const bubble = document.getElementById('tum-mascot-bubble');
+            if (!el || !bubble) return;
+
+            bubble.textContent = guide.text;
+
+            // โหมดแคชเชียร์: ตรึงไว้ประจำมุมขวาล่างเพื่อบอกสคริปต์เชียร์ขาย
+            if (guide.fixedCorner) {
+                el.style.top = 'auto';
+                el.style.left = 'auto';
+                el.style.bottom = '18px';
+                el.style.right = '18px';
+                el.className = 'fixed z-[90] flex flex-col items-end gap-1.5 cursor-pointer select-none transition-all duration-700 ease-in-out';
+                bubble.className = 'bg-brand-black text-white text-[11px] font-bold px-3.5 py-2 rounded-2xl rounded-br-sm shadow-xl border border-orange-400/70 max-w-[230px] text-right leading-snug';
+                return;
+            }
+
+            let placed = false;
+            if (guide.target) {
+                const targetEl = document.getElementById(guide.target);
+                if (targetEl && targetEl.offsetParent !== null) {
+                    const rect = targetEl.getBoundingClientRect();
+                    const vw = window.innerWidth;
+                    const docTop = rect.top + window.scrollY;
+                    const docLeft = rect.left + window.scrollX;
+                    const docRight = rect.right + window.scrollX;
+                    const mascotW = el.offsetWidth || 190;
+                    const isHeaderTarget = !!targetEl.closest('header');
+
+                    if (isHeaderTarget) {
+                        // ถ้าเป็นปุ่มบน Header (เช่น บัตรคิวของฉัน) ให้ไปยืนใต้ปุ่มนั้นจริงๆ
+                        const topPos = Math.max(70, docTop + rect.height + 6);
+                        const idealLeft = docRight - mascotW;
+                        const clampedLeft = Math.max(12, Math.min(vw - mascotW - 12, idealLeft));
+                        el.style.top = `${topPos}px`;
+                        el.style.bottom = 'auto';
+                        el.style.left = `${clampedLeft}px`;
+                        el.style.right = 'auto';
+                        el.className = 'absolute z-[90] flex flex-col items-end gap-1.5 cursor-pointer select-none transition-all duration-700 ease-in-out';
+                        bubble.className = 'bg-brand-black text-white text-[11px] font-bold px-3 py-1.5 rounded-2xl rounded-tr-sm shadow-lg border border-orange-400/60 max-w-[190px] text-right leading-snug';
+                    } else {
+                        // บน PC / แนวนอน ให้วางชิดด้านข้างของ Element เป้าหมายจริงๆ ไม่ใช่แค่ชิดขอบจอ
+                        const spaceRight = vw - rect.right;
+                        const spaceLeft = rect.left;
+                        let placeLeft;
+                        let alignRight = true;
+
+                        if (spaceRight >= mascotW + 20) {
+                            placeLeft = docRight + 12;
+                            alignRight = false;
+                        } else if (spaceLeft >= mascotW + 20) {
+                            placeLeft = docLeft - mascotW - 12;
+                            alignRight = true;
+                        } else {
+                            // จอแคบมาก (เช่น มือถือแนวตั้ง) วางชิดขอบด้านที่เหมาะกว่า
+                            const goRight = rect.left < vw * 0.55;
+                            placeLeft = goRight ? (vw - mascotW - 12) : 12;
+                            alignRight = goRight;
+                        }
+
+                        const clampedLeft = Math.max(12, Math.min(vw - mascotW - 12, placeLeft));
+                        const clampedTop = Math.max(76, docTop + Math.min(8, Math.max(0, rect.height / 2 - 40)));
+
+                        el.style.top = `${clampedTop}px`;
+                        el.style.bottom = 'auto';
+                        el.style.left = `${clampedLeft}px`;
+                        el.style.right = 'auto';
+
+                        if (alignRight) {
+                            el.className = 'absolute z-[90] flex flex-col items-end gap-1.5 cursor-pointer select-none transition-all duration-700 ease-in-out';
+                            bubble.className = 'bg-brand-black text-white text-[11px] font-bold px-3 py-1.5 rounded-2xl rounded-br-sm shadow-lg border border-orange-400/60 max-w-[190px] text-right leading-snug';
+                        } else {
+                            el.className = 'absolute z-[90] flex flex-col items-start gap-1.5 cursor-pointer select-none transition-all duration-700 ease-in-out';
+                            bubble.className = 'bg-brand-black text-white text-[11px] font-bold px-3 py-1.5 rounded-2xl rounded-bl-sm shadow-lg border border-orange-400/60 max-w-[190px] text-left leading-snug';
+                        }
+                    }
+                    placed = true;
+                }
+            }
+
+            if (!placed) {
+                const p = guide.pos || { bottom: '18px', right: '18px', left: 'auto', top: 'auto', align: 'items-end', rounded: 'rounded-br-sm' };
+                el.style.top = p.top || 'auto';
+                el.style.bottom = p.bottom || '18px';
+                el.style.right = p.right || 'auto';
+                el.style.left = p.left || 'auto';
+                el.className = `absolute z-[90] flex flex-col ${p.align} gap-1.5 cursor-pointer select-none transition-all duration-700 ease-in-out`;
+                bubble.className = `bg-brand-black text-white text-[11px] font-bold px-3 py-1.5 rounded-2xl ${p.rounded} shadow-lg border border-orange-400/60 max-w-[190px] leading-snug`;
+            }
+        }
+
+        function moveMascotGuide() {
+            const guides = getActiveMascotGuides();
+            mascotIdx = (mascotIdx + 1) % guides.length;
+            positionMascotAt(guides[mascotIdx]);
+        }
+
+        window.syncMascotContext = () => {
+            mascotIdx = 0;
+            const guides = getActiveMascotGuides();
+            setTimeout(() => positionMascotAt(guides[0]), 60);
+        };
+
+        window.mascotSay = (msg, kind = 'greet') => {
+            const target = kind === 'ticket' ? 'active-ticket-card' : null;
+            positionMascotAt({ text: msg, target, pos: { bottom: '18px', right: '18px', left: 'auto', top: 'auto', align: 'items-end', rounded: 'rounded-br-sm' } });
+        };
+
+        window.mascotPoke = () => {
+            moveMascotGuide();
+            const el = document.getElementById('tum-mascot');
+            if (el) {
+                el.style.transform = 'scale(1.12)';
+                setTimeout(() => { el.style.transform = 'scale(1)'; }, 220);
+            }
+        };
+
+        // อัปเดตตำแหน่งมาสคอตอัตโนมัติเมื่อหมุนหน้าจอหรือย่อ/ขยายหน้าต่าง PC
+        window.addEventListener('resize', () => {
+            const guides = getActiveMascotGuides();
+            positionMascotAt(guides[mascotIdx % guides.length]);
+        });
+        window.addEventListener('orientationchange', () => setTimeout(() => {
+            const guides = getActiveMascotGuides();
+            positionMascotAt(guides[mascotIdx % guides.length]);
+        }, 150));
+
+        window.syncMascotContext();
+        setInterval(moveMascotGuide, 8500);
     </script>
 </body>
 </html>
