@@ -2531,6 +2531,11 @@
             showToast('ตรวจสลิปผ่าน! ยอดเงิน ชื่อบริษัท และเลขบัญชีตรงกับระบบ');
         };
 
+        window.openResetQueueModal = () => {
+            document.getElementById('reset-queue-modal')?.classList.remove('hidden');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        };
+
         window.confirmResetQueue = () => {
             queueCounter = 0;
             lastQueueResetDate = getTodayYMD();
