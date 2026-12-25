@@ -36,6 +36,30 @@
         let fbDb = null;
         let fbUser = null;
 
+        function setFbStatusUI(state, detail = '') {
+            const badge = document.getElementById('fb-status-badge');
+            const dot = document.getElementById('fb-status-dot');
+            const text = document.getElementById('fb-status-text');
+            if (!badge || !dot || !text) return;
+
+            if (state === 'online') {
+                badge.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-[11px] font-bold flex items-center gap-1.5 shrink-0';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                text.textContent = 'ออนไลน์';
+                badge.title = 'เชื่อมต่อ Firebase tum-lab-store สำเร็จแล้ว';
+            } else if (state === 'error') {
+                badge.className = 'px-2.5 py-1.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-400 text-[11px] font-bold flex items-center gap-1.5 shrink-0';
+                dot.className = 'w-2 h-2 rounded-full bg-red-400';
+                text.textContent = 'ออฟไลน์';
+                badge.title = detail || 'ไม่สามารถเชื่อมต่อ Firebase ได้ กรุณาตรวจสอบ Anonymous Auth และ Firestore Rules';
+            } else {
+                badge.className = 'px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-bold flex items-center gap-1.5 shrink-0';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                text.textContent = 'กำลังเชื่อม';
+                badge.title = 'กำลังเชื่อมต่อ Firebase...';
+            }
+        }
+
         // ฟังก์ชันเขียนข้อมูลขึ้น Firestore ตามคอลเลกชันสาธารณะของร้าน
         window.fbSaveState = async (docKey, payload) => {
             if (!fbDb || !fbUser) return;
@@ -44,12 +68,15 @@
                 await setDoc(ref, { value: JSON.stringify(payload), updatedAt: Date.now() }, { merge: true });
             } catch (err) {
                 console.warn('Firestore save error:', err);
+                setFbStatusUI('error', err?.message || 'บันทึกข้อมูลไม่สำเร็จ');
             }
         };
 
         async function initFirebaseSync() {
+            setFbStatusUI('connecting');
             if (!firebaseConfig) {
                 console.info('Firebase config not set. Running in single-device mode until firebaseConfig is added.');
+                setFbStatusUI('error', 'ยังไม่ได้ตั้งค่า firebaseConfig');
                 return;
             }
             try {
@@ -65,10 +92,14 @@
                     fbUser = cred.user;
                 }
 
-                if (!fbUser) return;
+                if (!fbUser) {
+                    setFbStatusUI('error', 'Anonymous login ไม่สำเร็จ');
+                    return;
+                }
 
                 const stateCol = collection(fbDb, 'artifacts', appId, 'public', 'data', 'tum_lab_state');
                 onSnapshot(stateCol, (snapshot) => {
+                    setFbStatusUI('online');
                     snapshot.docChanges().forEach((change) => {
                         const id = change.doc.id;
                         const data = change.doc.data();
@@ -84,9 +115,11 @@
                     });
                 }, (error) => {
                     console.error('Firestore onSnapshot error:', error);
+                    setFbStatusUI('error', error?.message || 'ไม่มีสิทธิ์อ่าน Firestore Rules');
                 });
             } catch (err) {
                 console.error('Firebase init error:', err);
+                setFbStatusUI('error', err?.message || 'Firebase init error');
             }
         }
 
@@ -197,6 +230,12 @@
 
             <!-- Right Controls -->
             <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+                <!-- Firebase Connection Status Badge -->
+                <div id="fb-status-badge" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-bold flex items-center gap-1.5 shrink-0" title="กำลังเชื่อมต่อ Firebase...">
+                    <span id="fb-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="fb-status-text">กำลังเชื่อม</span>
+                </div>
+
                 <!-- Mode Switcher (Hidden when ?mode=customer) -->
                 <div id="mode-switcher" class="flex bg-zinc-900 p-1 rounded-xl border border-zinc-800 shrink-0">
                     <button id="tab-customer" onclick="switchMode('customer')" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-orange text-white transition flex items-center gap-1">
@@ -2048,7 +2087,7 @@
         function renderMyTicketsBar() {
             const q = (document.getElementById('ticket-search-input')?.value || '').trim().toLowerCase();
             let list = myTicketIds.map(id => allOrders.find(o => o.id === id)).filter(Boolean);
-            if (list.length === 0 && !q) list = allOrders.slice(0, 3); // show sample tickets easily
+            // แสดงเฉพาะคิวของเครื่องนี้เท่านั้น (หรือคิวที่ลูกค้าค้นหาเอง) เพื่อไม่ให้เห็นคิวของลูกค้ารายอื่น
             if (q) list = allOrders.filter(o => (o.queueNumber||'').toLowerCase().includes(q) || (o.phone||'').toLowerCase().includes(q) || (o.nickname||'').toLowerCase().includes(q));
             document.getElementById('my-tickets-total').textContent = list.length;
             const dots = { pending: 'bg-amber-400', preparing: 'bg-sky-500', ready: 'bg-emerald-500', completed: 'bg-emerald-700' };
