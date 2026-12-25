@@ -2479,7 +2479,7 @@
                 btn.classList.add('opacity-60', 'pointer-events-none');
                 btn.innerHTML = '<span>กำลังตรวจสอบสลิป...</span>';
             }
-            showSlipStatus('กำลังอ่านข้อมูลยอดเงิน ชื่อบัญชี และเลขบัญชีจากสลิป...', 'bg-amber-100 text-amber-900 border border-amber-300');
+            showSlipStatus('กำลังอ่านข้อมูลยอดเงินและชื่อบัญชีจากสลิป...', 'bg-amber-100 text-amber-900 border border-amber-300');
 
             // ค่ามาตรฐานจากระบบที่ต้องตรงกัน
             const expectedAmount = Number(o.totalPrice || 0);
@@ -2500,7 +2500,7 @@
             const normalizedText = ocrText.replace(/[\s,]/g, '').toLowerCase();
             const cleanNameText = ocrText.replace(/[\s.]/g, '').toLowerCase();
 
-            // ตรวจเฉพาะ ยอดเงิน, ชื่อบัญชี, วันที่ และเวลาในการโอน
+            // ตรวจเฉพาะ 2 เงื่อนไข: ยอดเงินโอนตรง และ ชื่อบัญชีตรง
             const matchAmount =
                 normalizedText.includes(expectedAmountStr) ||
                 ocrText.includes(expectedAmountComma) ||
@@ -2511,75 +2511,9 @@
                 cleanNameText.includes('ทำมาหากิน')
             );
 
-            // เงื่อนไขวันที่โอนต้องตรงกับวันที่สั่งออเดอร์ และเวลาโอนห่างจากเวลาแนบสลิปไม่เกิน 10 นาที
-            const orderDateObj = new Date(Number(o.createdAt || Date.now()));
-            const nowObj = new Date();
-            const oDay = orderDateObj.getDate();
-            const oMonth = orderDateObj.getMonth() + 1; // 1-12
-            const oYearAD = orderDateObj.getFullYear();
-            const oYearBE = oYearAD + 543;
-            const oYearAD2 = String(oYearAD).slice(-2);
-            const oYearBE2 = String(oYearBE).slice(-2);
-            const thMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-            const enMonths = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-            const oThM = thMonths[oMonth - 1];
-            const oThMNoDot = oThM.replace(/\./g, '');
-            const oEnM = enMonths[oMonth - 1];
-            const dPad = String(oDay).padStart(2, '0');
-            const mPad = String(oMonth).padStart(2, '0');
-            const lowerOcr = ocrText.toLowerCase();
-            // ลบช่องว่างและจุดออก เพื่อรองรับสลิปที่ OCR อ่านเป็น "26ธค2569" หรือ "26 ธ. ค. 2569" (เช่น MAKE by KBank)
-            const compactOcr = lowerOcr.replace(/[\s.]/g, '');
-
-            // ดึงวัน-เวลาที่พบในสลิป (ถ้ามี) เพื่อนำไปอัปเดตวันที่สั่งออเดอร์ให้ตรงกับสลิป
-            let slipMatchedTime = null;
-            const timeMatches = ocrText.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g) || [];
-            if (timeMatches.length > 0) {
-                slipMatchedTime = timeMatches[0];
-            }
-
-            const matchOrderDate =
-                // รูปแบบไทยแบบยืดหยุ่น เช่น 26 ธ.ค. 2569, 26 ธ.ค. 69, 26 ธค 2569
-                compactOcr.includes(`${oDay}${oThMNoDot}${oYearBE}`) ||
-                compactOcr.includes(`${dPad}${oThMNoDot}${oYearBE}`) ||
-                compactOcr.includes(`${oDay}${oThMNoDot}${oYearBE2}`) ||
-                compactOcr.includes(`${dPad}${oThMNoDot}${oYearBE2}`) ||
-                compactOcr.includes(`${oDay}${oThMNoDot}`) ||
-                // รูปแบบอังกฤษ เช่น 26 Dec 2026 หรือ 26 Dec 69
-                new RegExp(`0?${oDay}\\s*${oEnM}[a-z]*\\.?\\s*(?:${oYearAD}|${oYearAD2}|${oYearBE}|${oYearBE2})`, 'i').test(lowerOcr) ||
-                // รูปแบบตัวเลข เช่น 26/12/2569, 26-12-2026, 26/12/69
-                new RegExp(`0?${oDay}[/\\-.]0?${oMonth}[/\\-.](?:${oYearBE}|${oYearAD}|${oYearBE2}|${oYearAD2})`).test(ocrText) ||
-                // fallback กรณี OCR อ่านเดือน/ปีได้ หรืออ่านสลิปสีอ่อน (MAKE by KBank) เห็นวันกับปีอยู่ใกล้กัน
-                new RegExp(`0?${oDay}[^0-9\\n]{1,8}(?:${oYearBE}|${oYearAD})`).test(ocrText) ||
-                (ocrText.includes(`${dPad}/${mPad}`) || ocrText.includes(`${oDay}/${oMonth}`) || (compactOcr.includes(oThMNoDot) && (compactOcr.includes(String(oYearBE)) || compactOcr.includes(oYearBE2))));
-
-            // ตรวจเวลาโอน (HH:MM) เทียบกับเวลาปัจจุบันที่แนบสลิป ต้องห่างกันไม่เกิน 10 นาที
-            let matchTimeWithin10Min = false;
-            let timeFailReason = '';
-            if (timeMatches.length > 0) {
-                const nowTotalMin = nowObj.getHours() * 60 + nowObj.getMinutes();
-                let minDiff = Infinity;
-                for (const tStr of timeMatches) {
-                    const [hh, mm] = tStr.split(':').map(Number);
-                    const slipTotalMin = hh * 60 + mm;
-                    let diff = Math.abs(nowTotalMin - slipTotalMin);
-                    if (diff > 720) diff = 1440 - diff; // กรณีข้ามเที่ยงคืน
-                    if (diff < minDiff) minDiff = diff;
-                }
-                if (minDiff <= 10) {
-                    matchTimeWithin10Min = true;
-                } else {
-                    timeFailReason = `เวลาโอนห่างจากเวลาแนบสลิป ${minDiff} นาที (เกิน 10 นาที กรุณาติดต่อแคชเชียร์ทันที)`;
-                }
-            } else {
-                timeFailReason = 'ไม่พบเวลาโอนที่ชัดเจนในสลิป (กรุณาติดต่อแคชเชียร์ทันที)';
-            }
-
             const errors = [];
             if (!matchAmount) errors.push(`ยอดเงินไม่ตรง (ต้องเป็น ${formatMoney(expectedAmount)})`);
             if (!matchAccName) errors.push(`ชื่อบัญชีไม่ตรง (ต้องเป็น ${settings.accountName || 'บจก.ทำมาหากิน2569'})`);
-            if (!matchOrderDate) errors.push(`วันที่โอนไม่ตรงกับวันที่สั่งออเดอร์ (${dPad}/${mPad}/${oYearBE}) กรุณาติดต่อแคชเชียร์ทันที`);
-            if (!matchTimeWithin10Min) errors.push(timeFailReason);
 
             if (errors.length > 0) {
                 // ปฏิเสธสลิปทันทีและบันทึกประวัติไว้ให้แคชเชียร์ตรวจสอบได้
@@ -2617,12 +2551,7 @@
                 return;
             }
 
-            // ผ่านครบทั้ง 3 เงื่อนไข — ปรับวันที่สั่งออเดอร์ให้ตรงกับวันและเวลาบนสลิปที่ลูกค้าแนบ
-            if (slipMatchedTime) {
-                const [hh, mm] = slipMatchedTime.split(':').map(Number);
-                const syncedOrderDate = new Date(oYearAD, oMonth - 1, oDay, hh, mm, 0, 0);
-                o.createdAt = syncedOrderDate.getTime();
-            }
+            // ผ่านครบทั้ง 2 เงื่อนไข (ยอดเงินตรง + ชื่อบัญชีตรง)
             const ref = 'SLIP-' + String(Date.now()).slice(-6);
             slipAudits.unshift({
                 id: 'sa-' + Date.now(),
@@ -2636,7 +2565,7 @@
                 diff: 0,
                 status: 'verified',
                 img: pendingSlipUpload.dataUrl,
-                createdAt: o.createdAt
+                createdAt: Date.now()
             });
             o.slipSubmitted = true;
             o.paymentStatus = 'paid';
@@ -2648,9 +2577,9 @@
             renderActiveTicket();
             if (typeof renderCashierOrders === 'function') renderCashierOrders();
             if (typeof window.mascotSay === 'function') {
-                window.mascotSay('ตรวจสลิปผ่านครบ ยอดเงิน ชื่อบัญชี วันที่และเวลาตรงเป๊ะ! ชำระเงินเรียบร้อยครับ ✅', 'ticket');
+                window.mascotSay('ตรวจสลิปผ่านครบ ยอดเงินและชื่อบัญชีตรงเป๊ะ! ชำระเงินเรียบร้อยครับ ✅', 'ticket');
             }
-            showToast('ตรวจสลิปผ่าน! ปรับวันที่ออเดอร์ให้ตรงกับสลิปเรียบร้อยแล้ว');
+            showToast('ตรวจสลิปผ่าน! ยอดเงินและชื่อบัญชีตรงกันเรียบร้อยแล้ว');
         };
 
         window.openResetQueueModal = () => {
