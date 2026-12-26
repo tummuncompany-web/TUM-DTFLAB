@@ -3810,8 +3810,78 @@
             closeModal('session-expired-modal');
             cart = [];
             renderCart();
-            showToast('เริ่มทำรายการใหม่แล้ว');
+            try {
+                localStorage.removeItem(SESSION_EXPIRES_KEY);
+                localStorage.removeItem(SESSION_LOCKED_KEY);
+            } catch {}
+            startOrderSessionTimer(true);
+            showToast('เริ่มทำรายการใหม่แล้ว (10 นาที)');
         };
+
+        // ---------- 10-MINUTE FLOATING SESSION TIMER (PERSISTS ACROSS RELOAD/CLOSE) ----------
+        const SESSION_DURATION_MS = 10 * 60 * 1000;
+        const SESSION_EXPIRES_KEY = 'tum_lab_session_expires_at_v1';
+        const SESSION_LOCKED_KEY = 'tum_lab_session_locked_v1';
+        let sessionTimerInterval = null;
+
+        function startOrderSessionTimer(forceReset = false) {
+            const pill = document.getElementById('floating-session-timer');
+            const textEl = document.getElementById('session-timer-text');
+            if (!pill || !textEl) return;
+
+            const isCashier = !document.getElementById('section-cashier')?.classList.contains('hidden');
+            if (isCashier) {
+                pill.classList.add('hidden');
+                return;
+            }
+
+            let expiresAt = Number(localStorage.getItem(SESSION_EXPIRES_KEY) || 0);
+            const isLocked = localStorage.getItem(SESSION_LOCKED_KEY) === '1';
+
+            if (forceReset || !expiresAt || isNaN(expiresAt)) {
+                expiresAt = Date.now() + SESSION_DURATION_MS;
+                try {
+                    localStorage.setItem(SESSION_EXPIRES_KEY, String(expiresAt));
+                    localStorage.removeItem(SESSION_LOCKED_KEY);
+                } catch {}
+            } else if (isLocked) {
+                textEl.textContent = '00:00';
+                pill.classList.remove('hidden');
+                document.getElementById('session-expired-modal')?.classList.remove('hidden');
+                return;
+            }
+
+            pill.classList.remove('hidden');
+            if (sessionTimerInterval) clearInterval(sessionTimerInterval);
+
+            const tick = () => {
+                const nowCashier = !document.getElementById('section-cashier')?.classList.contains('hidden');
+                if (nowCashier) {
+                    pill.classList.add('hidden');
+                    return;
+                }
+                const remainingMs = Math.max(0, expiresAt - Date.now());
+                const totalSec = Math.ceil(remainingMs / 1000);
+                const mins = Math.floor(totalSec / 60);
+                const secs = totalSec % 60;
+                textEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+                if (remainingMs <= 0) {
+                    clearInterval(sessionTimerInterval);
+                    sessionTimerInterval = null;
+                    try { localStorage.setItem(SESSION_LOCKED_KEY, '1'); } catch {}
+                    cart = [];
+                    renderCart();
+                    document.getElementById('session-expired-modal')?.classList.remove('hidden');
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                } else {
+                    pill.classList.remove('hidden');
+                }
+            };
+
+            tick();
+            sessionTimerInterval = setInterval(tick, 1000);
+        }
 
         window.checkCustomerGeofence = () => {
             closeModal('geofence-blocked-modal');
@@ -3852,6 +3922,7 @@
                 }
             }
 
+            startOrderSessionTimer(false);
             if (typeof lucide !== 'undefined') lucide.createIcons();
             window.syncMascotContext();
             setInterval(moveMascotGuide, 8500);
