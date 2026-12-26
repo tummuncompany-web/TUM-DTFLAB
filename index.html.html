@@ -1760,6 +1760,8 @@
                     localStorage.setItem(KEYS.LAST_RESET_DATE, lastQueueResetDate);
                     localStorage.setItem(KEYS.LAST_RESET_AT, String(lastQueueResetAt));
                 } catch {}
+                if (typeof renderCashierOrders === 'function') renderCashierOrders();
+                showToast('เข้าสู่วันใหม่แล้ว — รีเซ็ตหน้าคิวเริ่มที่ A001 อัตโนมัติ');
             }
         }
 
@@ -2652,6 +2654,7 @@
         };
 
         window.renderCashierOrders = () => {
+            checkDailyQueueReset(true);
             const grid = document.getElementById('cashier-orders-grid');
             const dateEl = document.getElementById('cashier-current-date');
             const nextEl = document.getElementById('cashier-next-queue');
@@ -2678,9 +2681,13 @@
             updateOrderAlertBadge();
             if (!grid) return;
 
-            const activeOrders = allOrders.slice().sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+            // แสดงเฉพาะคิวของวันปัจจุบันที่ยังไม่ถูกจัดเก็บ (ซ่อนคิวที่กด "เสร็จสิ้น" แล้ว)
+            const activeOrders = todayOrders
+                .filter(o => o.status !== 'completed')
+                .slice()
+                .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
             if (activeOrders.length === 0) {
-                grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-10 text-center border border-zinc-200 text-zinc-400 text-sm font-bold">ยังไม่มีออเดอร์เข้ามาในระบบ</div>`;
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-10 text-center border border-zinc-200 text-zinc-400 text-sm font-bold">ไม่มีคิวที่กำลังดำเนินการ (คิวที่เสร็จสิ้นถูกจัดเก็บในแท็บรายงานแล้ว)</div>`;
                 return;
             }
 
@@ -2739,11 +2746,16 @@
             const o = allOrders.find(x => x.id === id);
             if (!o) return;
             o.status = status;
+            if (status === 'completed') {
+                o.archivedAt = Date.now();
+            }
             saveJSON(KEYS.ORDERS, allOrders);
             renderCashierOrders();
             updateOrderAlertBadge();
             if (activeOrderId === id) renderActiveTicket();
-            showToast(`อัปเดตสถานะคิว ${o.queueNumber} เรียบร้อยแล้ว`);
+            showToast(status === 'completed'
+                ? `จัดเก็บคิว ${o.queueNumber} เรียบร้อยแล้ว (ดูย้อนหลังได้ในแท็บรายงาน)`
+                : `อัปเดตสถานะคิว ${o.queueNumber} เรียบร้อยแล้ว`);
         };
         let settingsUnlocked = false;
         let settingsAuthMode = 'unlock';
