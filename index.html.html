@@ -1845,7 +1845,8 @@
             const prodCards = products.map(p => {
                 const active = !isFilmOnly && temp.productId === p.id;
                 const stock = Number(p.stock ?? 20);
-                const previewImg = (p.colorImgs && p.colorImgs[p.colors?.[0]]) || p.img || '';
+                const previewColor = active ? temp.color : (p.colors?.[0] || '');
+                const previewImg = (p.colorImgs && p.colorImgs[previewColor]) || (p.colorImgs && p.colorImgs[p.colors?.[0]]) || p.img || '';
                 return `
                     <button type="button" onclick="temp.productId='${p.id}'; temp.color='${(p.colors?.[0] || '').replace(/'/g, "\\'")}'; temp.size='${(p.sizes?.[0] || '').replace(/'/g, "\\'")}'; renderBuilder();" class="text-left rounded-2xl p-2.5 border-2 transition ${active ? 'border-brand-orange bg-orange-50/70 shadow-sm' : 'border-zinc-200 bg-white hover:border-zinc-300'}">
                         <div class="w-full aspect-square rounded-xl bg-zinc-50 border border-zinc-100 overflow-hidden flex items-center justify-center mb-2">
