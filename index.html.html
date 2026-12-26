@@ -1791,7 +1791,7 @@
             showToast(`อัปเดตสต็อก "${products[idx].name}" เป็น ${products[idx].stock} ชิ้นแล้ว`);
         };
         function getColorHex(colorName) {
-            const c = String(colorName || '').trim();
+            const c = String(colorName || '').trim().replace(/^สี/, '');
             const map = {
                 'ขาว': '#ffffff',
                 'ดำ': '#18181b',
@@ -1799,6 +1799,7 @@
                 'ครีม': '#fef3c7',
                 'เบจ': '#e7e5d8',
                 'กรม': '#1e293b',
+                'กรมท่า': '#172554',
                 'สีกรมท่า': '#172554',
                 'น้ำตาลเข้ม': '#3e2723',
                 'น้ำตาล': '#78350f',
@@ -3383,7 +3384,7 @@
                                     </div>
                                 </div>`).join('')}
                         </div>
-                        <div class="flex gap-1.5"><input type="text" id="new-color-${idx}" placeholder="เพิ่มสี..." class="flex-1 px-2.5 py-1 rounded-lg border border-zinc-300 text-xs"><button type="button" onclick="addProdColor(${idx})" class="px-2.5 py-1 rounded-lg bg-brand-black text-white text-xs font-bold">+ สี</button></div>
+                        <div class="flex gap-1.5"><input type="text" id="new-color-${idx}" onkeydown="if(event.key==='Enter'){event.preventDefault();addProdColor(${idx});}" placeholder="เพิ่มสี..." class="flex-1 px-2.5 py-1 rounded-lg border border-zinc-300 text-xs"><button type="button" onclick="addProdColor(${idx})" class="px-2.5 py-1 rounded-lg bg-brand-black text-white text-xs font-bold">+ สี</button></div>
                     </div>
                 </div>`;
             }).join('');
@@ -3405,6 +3406,19 @@
             } finally {
                 ev.target.value = '';
             }
+        };
+        window.addProdColor = (idx) => {
+            const input = document.getElementById(`new-color-${idx}`);
+            const v = (input?.value || '').trim();
+            if (!products[idx]) return;
+            if (!v) return showToast('กรุณาพิมพ์ชื่อสีที่ต้องการเพิ่ม');
+            products[idx].colors = Array.isArray(products[idx].colors) ? products[idx].colors : [];
+            if (products[idx].colors.includes(v)) return showToast(`มีสี "${v}" อยู่แล้ว`);
+            products[idx].colors.push(v);
+            saveJSON(KEYS.PRODUCTS, products);
+            renderBlankStock();
+            renderBuilder();
+            showToast(`เพิ่มสี "${v}" เรียบร้อยแล้ว`);
         };
         window.uploadProdBackImg = async (idx, ev) => {
             const f = ev.target.files?.[0]; if (!f) return;
