@@ -462,6 +462,10 @@
                                 <button type="button" onclick="selectDesignCat('VEL')" data-cat="VEL" class="cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-100 text-zinc-700">VEL</button>
                             </div>
                         </div>
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="design-search-input" oninput="renderBuilder()" placeholder="พิมพ์ค้นหารหัสลาย เช่น DTF-001, PAT, VEL..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-zinc-300 focus:border-brand-orange focus:outline-none text-xs sm:text-sm">
+                        </div>
                         <div id="design-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
                     </div>
 
@@ -1885,7 +1889,9 @@
             syncGiftWrapText();
 
             // 2. Design Films
-            const filteredDesigns = temp.designCat === 'ALL' ? designs : designs.filter(d => d.cat === temp.designCat);
+            const searchQ = (document.getElementById('design-search-input')?.value || '').trim().toLowerCase();
+            const filteredDesigns = (temp.designCat === 'ALL' ? designs : designs.filter(d => d.cat === temp.designCat))
+                .filter(d => !searchQ || `${d.code || ''} ${d.cat || ''}`.toLowerCase().includes(searchQ));
             if (!designs.some(d => d.id === temp.designId)) temp.designId = designs[0]?.id || null;
             designGrid.innerHTML = filteredDesigns.map(d => {
                 const active = d.id === temp.designId;
@@ -1903,9 +1909,7 @@
                         <div class="text-[10px] text-zinc-500">${d.width}×${d.height} ซม.</div>
                         <div class="font-display font-black text-sm text-brand-orange">${formatMoney(d.price)}</div>
                     </button>`;
-            }).join('') || `<div class="col-span-full text-center text-xs text-zinc-400 py-6">ยังไม่มีลายในหมวดนี้</div>`;
-
-            // Price summary
+            }).join('') || `<div class="col-span-full text-center text-xs text-zinc-400 py-6">ไม่พบลายฟิล์มที่ค้นหา</div>`;
             const selDesign = designs.find(d => d.id === temp.designId);
             const basePrice = isFilmOnly ? 0 : Number(selProd?.price || 0);
             const designPrice = Number(selDesign?.price || 0);
