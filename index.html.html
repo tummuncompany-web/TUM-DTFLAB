@@ -1551,9 +1551,9 @@
         };
 
         const defaultProducts = [
-            { id: 'tshirt', name: 'เสื้อยืดคอกลม Cotton', price: 199, colors: ['ขาว', 'ดำ', 'เทา', 'ครีม'], sizes: ['S', 'M', 'L', 'XL', '2XL'], sizeSpecs: { S: 'อก 34"', M: 'อก 38"', L: 'อก 42"', XL: 'อก 46"', '2XL': 'อก 50"' }, colorImgs: {}, img: '', maxW: 36, maxH: 48 },
-            { id: 'tote', name: 'กระเป๋าผ้าแคนวาส', price: 129, colors: ['ขาว', 'ดำ'], sizes: ['Free Size'], sizeSpecs: { 'Free Size': '14×16"' }, colorImgs: {}, img: '', maxW: 30, maxH: 35 },
-            { id: 'polo', name: 'เสื้อโปโล', price: 249, colors: ['ขาว', 'ดำ', 'กรม'], sizes: ['S', 'M', 'L', 'XL'], sizeSpecs: { S: 'อก 36"', M: 'อก 40"', L: 'อก 44"', XL: 'อก 48"' }, colorImgs: {}, img: '', maxW: 36, maxH: 48 }
+            { id: 'tshirt', name: 'เสื้อยืดคอกลม Cotton', price: 199, stock: 25, colors: ['ขาว', 'ดำ', 'เทา', 'ครีม'], sizes: ['S', 'M', 'L', 'XL', '2XL'], sizeSpecs: { S: 'อก 34"', M: 'อก 38"', L: 'อก 42"', XL: 'อก 46"', '2XL': 'อก 50"' }, colorImgs: {}, img: '', maxW: 36, maxH: 48 },
+            { id: 'tote', name: 'กระเป๋าผ้าแคนวาส', price: 129, stock: 18, colors: ['ขาว', 'ดำ'], sizes: ['Free Size'], sizeSpecs: { 'Free Size': '14×16"' }, colorImgs: {}, img: '', maxW: 30, maxH: 35 },
+            { id: 'polo', name: 'เสื้อโปโล', price: 249, stock: 4, colors: ['ขาว', 'ดำ', 'กรม'], sizes: ['S', 'M', 'L', 'XL'], sizeSpecs: { S: 'อก 36"', M: 'อก 40"', L: 'อก 44"', XL: 'อก 48"' }, colorImgs: {}, img: '', maxW: 36, maxH: 48 }
         ];
 
         const defaultDesigns = [
@@ -1613,13 +1613,18 @@
             const banner = document.getElementById('cashier-low-stock-banner');
             const listEl = document.getElementById('cashier-low-stock-list');
             if (!banner || !listEl) return;
-            const lowItems = designs.filter(d => Number(d.stock ?? 0) < 5);
-            if (lowItems.length === 0) {
+            const lowDesigns = designs.filter(d => Number(d.stock ?? 0) < 5);
+            const lowProducts = products.filter(p => Number(p.stock ?? 20) < 5);
+            if (lowDesigns.length === 0 && lowProducts.length === 0) {
                 banner.classList.add('hidden');
                 listEl.innerHTML = '';
             } else {
                 banner.classList.remove('hidden');
-                listEl.innerHTML = lowItems.map(d => `<span class="inline-flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-lg mr-1.5 mb-1 font-bold">${d.code} (เหลือ ${Number(d.stock ?? 0)} ชิ้น)</span>`).join('');
+                const badges = [
+                    ...lowProducts.map(p => `<span class="inline-flex items-center gap-1 bg-white/25 px-2 py-0.5 rounded-lg mr-1.5 mb-1 font-bold">👕 ${p.name} (เหลือ ${Number(p.stock ?? 0)} ชิ้น)</span>`),
+                    ...lowDesigns.map(d => `<span class="inline-flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-lg mr-1.5 mb-1 font-bold">🎞 ${d.code} (เหลือ ${Number(d.stock ?? 0)} ชิ้น)</span>`)
+                ];
+                listEl.innerHTML = badges.join('');
             }
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
@@ -2255,27 +2260,26 @@
                 qty: temp.qty
             });
             renderCart();
-            showToast('เพิ่มสินค้าลงตะกร้าแล้ว');
-        };
+            // ตัดสต็อกฟิล์มและสินค้าเปล่าตามจำนวนที่สั่งซื้อ
+            for (const it of cart) {
+                const qty = Number(it.qty || 1);
+                if (!it.isFilmOnly) {
+                    const p = products.find(x => x.id === it.productId);
+                    if (p) {
+                        const curStock = Number(p.stock ?? 20);
+                        if (curStock < qty) {
+                            return showToast(`สต็อก "${p.name}" ไม่เพียงพอ (คงเหลือ ${curStock} ชิ้น)`);
+                        }
+                    }
+                }
+            }
 
-        window.confirmOrder = () => {
-            if (!cart.length) return showToast('กรุณาเพิ่มสินค้าลงตะกร้าก่อนยืนยัน');
-            checkDailyQueueReset(true);
-
-            const nickname = (document.getElementById('customer-nickname')?.value || '').trim();
-            const phone = (document.getElementById('customer-phone')?.value || '').trim();
-            const note = (document.getElementById('customer-note')?.value || '').trim();
-
-            const hasBlank = cart.some(it => !it.isFilmOnly);
-            const hasFilmOnly = cart.some(it => it.isFilmOnly);
-            const subtotal = cart.reduce((s, it) => s + (Number(it.price || 0) + (it.giftWrap ? Number(it.giftWrapFee || 0) : 0)) * Number(it.qty || 1), 0);
-            const pressFee = (!hasBlank && hasFilmOnly && filmPressService) ? 50 : 0;
-            const vatAmount = (subtotal + pressFee) * 0.07;
-            const totalPrice = subtotal + pressFee + vatAmount;
-
-            // ตัดสต็อกฟิล์มตามจำนวนที่สั่งซื้อ
             cart.forEach(it => {
                 const qty = Number(it.qty || 1);
+                if (!it.isFilmOnly) {
+                    const p = products.find(x => x.id === it.productId);
+                    if (p) p.stock = Math.max(0, Number(p.stock ?? 20) - qty);
+                }
                 if (Array.isArray(it.designsList) && it.designsList.length > 0) {
                     it.designsList.forEach(fe => {
                         const d = designs.find(x => x.id === fe.designId);
@@ -2286,6 +2290,7 @@
                     if (d) d.stock = Math.max(0, Number(d.stock ?? 0) - qty);
                 }
             });
+            saveJSON(KEYS.PRODUCTS, products);
             saveJSON(KEYS.DESIGNS, designs);
 
             queueCounter += 1;
@@ -3300,8 +3305,10 @@
             document.getElementById('blank-stock-grid').innerHTML = products.map((p, idx) => {
                 p.colorImgs = p.colorImgs || {};
                 p.sizeSpecs = p.sizeSpecs || {};
+                const stock = Number(p.stock ?? 20);
+                const isLow = stock < 5;
                 return `
-                <div class="bg-white rounded-3xl p-4 border border-zinc-200 shadow-sm space-y-3">
+                <div class="rounded-3xl p-4 border-2 shadow-sm space-y-3 ${isLow ? 'bg-red-50 border-red-400' : 'bg-white border-zinc-200'}">
                     <div class="flex items-center justify-between gap-2">
                         <div class="font-bold text-sm truncate">${p.name}</div>
                         <div class="flex items-center gap-1.5 shrink-0">
@@ -3311,6 +3318,11 @@
                                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl border text-xs font-bold ${isLow ? 'bg-red-600 text-white border-red-700' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}">
+                        <span>${isLow ? '⚠ สินค้าเปล่าใกล้หมด!' : '📦 สต็อกคงเหลือ (ชิ้น)'}</span>
+                        <input type="number" min="0" value="${stock}" onchange="updateProdStock(${idx}, this.value)" class="w-20 px-2 py-1 rounded-lg border border-zinc-300 bg-white text-zinc-900 font-display font-black text-xs text-right">
+                    </div>
                     </div>
                     <div class="flex items-center gap-3">
                         <div class="w-16 h-16 rounded-xl bg-zinc-100 border border-zinc-200 overflow-hidden flex items-center justify-center shrink-0">${p.img ? `<img src="${p.img}" class="w-full h-full object-cover">` : `<i data-lucide="image" class="w-6 h-6 text-zinc-400"></i>`}</div>
@@ -3355,20 +3367,12 @@
             lucide.createIcons();
         }
         window.updateProdPrice = (idx, val) => { products[idx].price = Number(val || 0); saveJSON(KEYS.PRODUCTS, products); renderBuilder(); };
-        window.uploadProdImg = async (idx, ev) => {
-            const f = ev.target.files?.[0]; if (!f) return;
-            try {
-                const compressed = await compressImageFile(f, 640, 0.72);
-                products[idx].img = compressed;
-                saveJSON(KEYS.PRODUCTS, products);
-                renderBlankStock();
-                renderBuilder();
-                if (!document.getElementById('preview-modal').classList.contains('hidden')) renderMockupStage();
-                showToast('บันทึกรูปหลักสินค้าเรียบร้อยแล้ว');
-            } catch (err) {
-                console.error(err);
-                showToast('อัปโหลดรูปไม่สำเร็จ กรุณาลองเลือกรูปอื่น');
-            }
+        window.updateProdStock = (idx, val) => {
+            products[idx].stock = Math.max(0, Number(val || 0));
+            saveJSON(KEYS.PRODUCTS, products);
+            renderBlankStock();
+            updateLowStockAlert();
+            showToast(`อัปเดตสต็อก "${products[idx].name}" เป็น ${products[idx].stock} ชิ้นแล้ว`);
         };
         window.uploadProdColorImg = async (idx, colorName, ev) => {
             const f = ev.target.files?.[0]; if (!f) return;
