@@ -66,8 +66,16 @@
         window.fbSaveState = async (docKey, payload) => {
             if (!fbDb || !fbUser) return;
             try {
+                const serialized = JSON.stringify(payload);
+                if (serialized.length > 950000) {
+                    console.warn(`Firestore doc ${docKey} too large (${serialized.length} bytes)`);
+                    if (typeof showToast === 'function') {
+                        showToast('⚠ พื้นที่ข้อมูลรูปภาพบนระบบคลาวด์เต็ม (เกิน 1 MB) กรุณาลบรูปเก่าบางสีออกก่อนเพิ่มใหม่');
+                    }
+                    return;
+                }
                 const ref = doc(fbDb, 'artifacts', appId, 'public', 'data', 'tum_lab_state', docKey);
-                await setDoc(ref, { value: JSON.stringify(payload), updatedAt: Date.now() }, { merge: true });
+                await setDoc(ref, { value: serialized, updatedAt: Date.now() }, { merge: true });
             } catch (err) {
                 console.warn('Firestore save error:', err);
                 setFbStatusUI('error', err?.message || 'บันทึกข้อมูลไม่สำเร็จ');
@@ -1491,7 +1499,16 @@
         };
         const saveJSON = (k, v) => {
             // บันทึกสำรองลงในหน่วยความจำชั่วคราว และซิงค์ขึ้น Firebase Firestore แบบเรียลไทม์
-            try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn(e); }
+            try {
+                localStorage.setItem(k, JSON.stringify(v));
+            } catch (e) {
+                console.warn(e);
+                if (e && (e.name === 'QuotaExceededError' || e.code === 22)) {
+                    if (typeof showToast === 'function') {
+                        showToast('⚠ พื้นที่จัดเก็บในเบราว์เซอร์เต็มแล้ว กรุณาลบรูปเก่าบางส่วนออกก่อนเพิ่มรูปใหม่');
+                    }
+                }
+            }
             if (typeof window.fbSaveState === 'function') {
                 window.fbSaveState(k, v);
             }
@@ -3393,7 +3410,7 @@
         window.uploadProdImg = async (idx, ev) => {
             const f = ev.target.files?.[0]; if (!f) return;
             try {
-                const compressed = await compressImageFile(f, 420, 0.62);
+                const compressed = await compressImageFile(f, 300, 0.50);
                 products[idx].img = compressed;
                 saveJSON(KEYS.PRODUCTS, products);
                 renderBlankStock();
@@ -3423,7 +3440,7 @@
         window.uploadProdBackImg = async (idx, ev) => {
             const f = ev.target.files?.[0]; if (!f) return;
             try {
-                const compressed = await compressImageFile(f, 420, 0.62);
+                const compressed = await compressImageFile(f, 300, 0.50);
                 products[idx].backImg = compressed;
                 saveJSON(KEYS.PRODUCTS, products);
                 renderBlankStock();
@@ -3440,7 +3457,7 @@
         window.uploadProdColorImg = async (idx, colorName, ev) => {
             const f = ev.target.files?.[0]; if (!f) return;
             try {
-                const compressed = await compressImageFile(f, 420, 0.62);
+                const compressed = await compressImageFile(f, 300, 0.50);
                 products[idx].colorImgs = products[idx].colorImgs || {};
                 products[idx].colorImgs[colorName] = compressed;
                 saveJSON(KEYS.PRODUCTS, products);
@@ -3458,7 +3475,7 @@
         window.uploadProdColorBackImg = async (idx, colorName, ev) => {
             const f = ev.target.files?.[0]; if (!f) return;
             try {
-                const compressed = await compressImageFile(f, 420, 0.62);
+                const compressed = await compressImageFile(f, 300, 0.50);
                 products[idx].colorBackImgs = products[idx].colorBackImgs || {};
                 products[idx].colorBackImgs[colorName] = compressed;
                 saveJSON(KEYS.PRODUCTS, products);
@@ -3480,20 +3497,7 @@
             renderBuilder();
             showToast(`อัปเดตรอบอกไซส์ ${sizeName} แล้ว`);
         };
-        window.handleDesignFile = async (ev) => {
-            const f = ev.target.files?.[0];
-            if (!f) return;
-            try {
-                const compressed = await compressImageFile(f, 520, 0.72);
-                document.getElementById('d-img-data').value = compressed;
-                showToast('เตรียมรูปภาพลายเรียบร้อย กด "บันทึกลาย" ได้เลย');
-            } catch (err) {
-                console.error(err);
-                showToast('อ่านไฟล์รูปไม่สำเร็จ');
-            }
-        };
-        window.addProdColor = (idx) => { const v = document.getElementById(`new-color-${idx}`).value.trim(); if (!v) return; products[idx].colors.push(v); saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); };
-        window.removeProdColor = (idx, ci) => { const c = products[idx].colors[ci]; products[idx].colors.splice(ci, 1); if (products[idx].colorImgs && c) delete products[idx].colorImgs[c]; saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); };
+        window.removeProdColor = (idx, ci) => { const c = products[idx].colors[ci]; products[idx].colors.splice(ci, 1); if (products[idx].colorImgs && c) delete products[idx].colorImgs[c]; if (products[idx].colorBackImgs && c) delete products[idx].colorBackImgs[c]; saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); };
         window.addProdSize = (idx) => { const v = document.getElementById(`new-size-${idx}`).value.trim(); if (!v) return; products[idx].sizes.push(v); saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); };
         window.removeProdSize = (idx, si) => { const s = products[idx].sizes[si]; products[idx].sizes.splice(si, 1); if (products[idx].sizeSpecs && s) delete products[idx].sizeSpecs[s]; saveJSON(KEYS.PRODUCTS, products); renderBlankStock(); renderBuilder(); };
 
