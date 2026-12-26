@@ -3574,22 +3574,44 @@
         if (slipMonthEl) slipMonthEl.value = ymd.slice(0, 7);
         const SESSION_DURATION_SEC = 10 * 60;
         const SESSION_LOCKED_KEY = 'tum_lab_session_locked_v1';
+        const SESSION_EXPIRES_KEY = 'tum_lab_session_expires_at_v1';
         let sessionRemainingSec = SESSION_DURATION_SEC;
         let sessionTimerInterval = null;
+        function startOrderSessionTimer(forceReset = false) {
+            clearInterval(sessionTimerInterval);
+            // ถ้าเคยหมดเวลาไปแล้ว จะไม่สามารถเข้าใช้งานได้อีกจนกว่าจะล้าง session / สแกนใหม่
+            if (localStorage.getItem(SESSION_LOCKED_KEY) === '1' && new URLSearchParams(window.location.search).get('mode') === 'customer') {
+                clearCustomerSessionData();
+                document.getElementById('session-expired-modal')?.classList.remove('hidden');
+                return;
+            }
 
-        // พิกัดร้าน Tum Screen ลาดพร้าว 101 (รัศมีที่อนุญาตให้สแกน 150 เมตร)
-        const STORE_LAT = 13.7885;
-        const STORE_LNG = 100.6295;
-        const STORE_RADIUS_METERS = 150;
+            let expiresAt = Number(localStorage.getItem(SESSION_EXPIRES_KEY) || 0);
+            if (forceReset || !expiresAt || isNaN(expiresAt)) {
+                expiresAt = Date.now() + SESSION_DURATION_SEC * 1000;
+                try { localStorage.setItem(SESSION_EXPIRES_KEY, String(expiresAt)); } catch {}
+            }
 
-        function calcDistanceMeters(lat1, lon1, lat2, lon2) {
-            const R = 6371000;
-            const dLat = (lat2 - lat1) * Math.PI / 180;
-            const dLon = (lon2 - lon1) * Math.PI / 180;
-            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
-            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            const tick = () => {
+                const custSec = document.getElementById('section-customer');
+                sessionRemainingSec = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+                updateSessionTimerUI();
+                if (!custSec || custSec.classList.contains('hidden')) return;
+                if (sessionRemainingSec <= 0) {
+                    clearInterval(sessionTimerInterval);
+                    updateSessionTimerUI();
+                    try {
+                        localStorage.setItem(SESSION_LOCKED_KEY, '1');
+                        localStorage.removeItem(SESSION_EXPIRES_KEY);
+                    } catch {}
+                    clearCustomerSessionData();
+                    document.getElementById('session-expired-modal')?.classList.remove('hidden');
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                }
+            };
+
+            tick();
+            sessionTimerInterval = setInterval(tick, 1000);
         }
 
         window.checkCustomerGeofence = () => {
@@ -3707,10 +3729,14 @@
 
         window.resetOrderSession = () => {
             closeModal('session-expired-modal');
+            try {
+                localStorage.removeItem(SESSION_LOCKED_KEY);
+                localStorage.removeItem(SESSION_EXPIRES_KEY);
+            } catch {}
             clearCustomerSessionData();
             startNewOrder();
-            startOrderSessionTimer();
-        checkCustomerGeofence();
+            startOrderSessionTimer(true);
+            checkCustomerGeofence();
         };
 
         startOrderSessionTimer();
