@@ -405,6 +405,10 @@
                             <i data-lucide="ticket" class="w-4 h-4"></i>
                             <span>เช็คบัตรคิวของฉัน</span>
                         </button>
+                        <button type="button" onclick="openCustomDesignStudio()" class="px-4 py-2.5 rounded-2xl bg-[#06C755] hover:bg-[#05b34c] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 shadow transition">
+                            <i data-lucide="palette" class="w-4 h-4"></i>
+                            <span>ออกแบบลายเอง (ส่ง LINE)</span>
+                        </button>
                         <a href="https://www.tiktok.com/@tum_screen_tshirt" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 shadow transition">
                             <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
                             <span>TikTok</span>
@@ -413,10 +417,16 @@
 
                     <!-- STEP 1: Select Blank Product -->
                     <div class="bg-white rounded-3xl p-4 sm:p-6 border border-zinc-200 shadow-sm space-y-4">
-                        <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
-                            <span class="w-7 h-7 rounded-xl bg-brand-black text-white text-xs font-black flex items-center justify-center">1</span>
-                            เลือกสินค้าเปล่า (หรือซื้อเฉพาะแผ่นฟิล์ม)
-                        </h2>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-xl bg-brand-black text-white text-xs font-black flex items-center justify-center">1</span>
+                                เลือกสินค้าเปล่า (หรือซื้อเฉพาะแผ่นฟิล์ม)
+                            </h2>
+                            <button type="button" onclick="openCustomDesignStudio()" class="px-3 py-1.5 rounded-xl bg-[#06C755] hover:bg-[#05b34c] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition shrink-0">
+                                <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+                                <span>ออกแบบเอง (ส่ง LINE)</span>
+                            </button>
+                        </div>
                         <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
 
                         <!-- Blank Product Options (Color, Size, Qty, Gift Wrap) -->
@@ -4815,7 +4825,19 @@
                 img.onload = () => {
                     target.natW = img.width;
                     target.natH = img.height;
-                    target.imgData = reader.result;
+                    // บีบอัดขนาดรูปให้เหมาะสม (ไม่เกิน 1400px) เพื่อให้ส่งรูปหน้า-หลังหลายรายการเข้า LINE ได้ครบทุกใบ
+                    const maxDim = 1400;
+                    let w = img.width, h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w; canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const isPng = (f.type || '').includes('png') || (f.type || '').includes('webp');
+                    target.imgData = isPng ? canvas.toDataURL('image/webp', 0.88) : canvas.toDataURL('image/jpeg', 0.88);
                     cdsSide = side;
                     setCustomStudioSide(side);
                     renderCustomStudioItemsList();
@@ -5103,7 +5125,8 @@
                     ctx.fillText(pn.sub, ox + cellW / 2, oy + stageH + 62, cellW - 20);
                 }
 
-                return canvas.toDataURL('image/png');
+                // ใช้ JPEG คุณภาพ 0.86 เพื่อลดขนาดไฟล์รูป Mock-up รวมให้ส่งเข้า LINE ได้รวดเร็วและครบทุกใบ
+                return canvas.toDataURL('image/jpeg', 0.86);
             })();
         }
 
@@ -5162,27 +5185,40 @@
             const qrBox = document.getElementById('cor-qr-box');
             if (qrBox) {
                 if (cfg.companyQrImg) {
-                    qrBox.innerHTML = `<img src="${cfg.companyQrImg}" class="w-28 h-28 object-contain">`;
+                    qrBox.innerHTML = `<img src="${cfg.companyQrImg}" alt="QR Code ชำระเงิน" class="w-28 h-28 object-contain rounded-lg">`;
                 } else {
-                    qrBox.innerHTML = `<div class="text-[11px] text-zinc-500 text-center">โอนผ่านเลขบัญชี<br><strong class="text-brand-orange">${cfg.accountNumber || '4241801323'}</strong></div>`;
+                    qrBox.innerHTML = `<div class="text-center text-zinc-500 text-[11px] font-bold">โอนผ่านเลขบัญชี<br><span class="font-mono text-brand-orange text-xs">${cfg.accountNumber || '4241801323'}</span></div>`;
                 }
             }
 
+            const outBox = document.getElementById('cor-bill-output-box');
+            if (outBox) outBox.classList.add('hidden');
+
             document.getElementById('custom-order-review-modal')?.classList.remove('hidden');
-            document.getElementById('cor-bill-output-box')?.classList.add('hidden');
             if (typeof lucide !== 'undefined') lucide.createIcons();
         };
 
-        window.copyCustomBillTextOnly = () => {
-            const ta = document.getElementById('cor-bill-textarea');
-            if (!ta) return;
-            ta.select();
-            ta.setSelectionRange(0, 99999);
+        window.handleCustomOrderSlipUpload = async (ev) => {
+            const f = ev.target.files?.[0];
+            if (!f) return;
             try {
-                document.execCommand('copy');
-                if (typeof showToast === 'function') showToast('คัดลอกข้อความบิลเรียบร้อยแล้ว!');
-            } catch {
-                if (typeof showToast === 'function') showToast('กรุณากดคัดลอกจากกล่องข้อความด้านบน');
+                // บีบอัดขนาดรูปสลิปก่อนแนบส่งเข้า LINE เพื่อไม่ให้ขนาด payload ใหญ่เกินไป
+                customOrderSlipData = (typeof compressImageFile === 'function')
+                    ? await compressImageFile(f, 900, 0.82)
+                    : await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+                const statusBadge = document.getElementById('cor-transfer-status');
+                if (statusBadge) {
+                    statusBadge.textContent = 'โอนเงินแล้ว (แนบสลิปแล้ว)';
+                    statusBadge.className = 'px-2.5 py-0.5 rounded-full font-bold bg-emerald-600 text-white';
+                }
+                const slipLbl = document.getElementById('cor-slip-label');
+                if (slipLbl) slipLbl.textContent = '✅ แนบสลิปแล้ว (กดเปลี่ยนรูปได้)';
+                if (typeof showToast === 'function') showToast('แนบสลิปแล้ว! สถานะเปลี่ยนเป็น "โอนเงินแล้ว"');
+            } catch (err) {
+                console.warn('Slip compress error:', err);
+                if (typeof showToast === 'function') showToast('ไม่สามารถอ่านรูปสลิปได้ กรุณาลองใหม่');
+            } finally {
+                ev.target.value = '';
             }
         };
 
@@ -5287,25 +5323,6 @@
             a.href = customOrderMockupUrl;
             a.download = `tum-lab-custom-mockup-${Date.now()}.png`;
             a.click();
-        };
-
-        window.handleCustomOrderSlipUpload = (ev) => {
-            const f = ev.target.files?.[0];
-            if (!f) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                customOrderSlipData = reader.result;
-                const statusBadge = document.getElementById('cor-transfer-status');
-                if (statusBadge) {
-                    statusBadge.textContent = 'โอนเงินแล้ว (แนบสลิปแล้ว)';
-                    statusBadge.className = 'px-2.5 py-0.5 rounded-full font-bold bg-emerald-600 text-white';
-                }
-                const slipLbl = document.getElementById('cor-slip-label');
-                if (slipLbl) slipLbl.textContent = '✅ แนบสลิปแล้ว (กดเปลี่ยนรูปได้)';
-                if (typeof showToast === 'function') showToast('แนบสลิปแล้ว! สถานะเปลี่ยนเป็น "โอนเงินแล้ว"');
-            };
-            reader.readAsDataURL(f);
-            ev.target.value = '';
         };
 
         // ---------- 10-MINUTE ORDER SESSION TIMER ----------
