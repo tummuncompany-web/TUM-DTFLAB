@@ -1979,9 +1979,9 @@
             title: 'TUM SCREEN',
             desc: 'ร้านทำเสื้อพร้อมสกรีนครบวงจร\nมีเสื้อหลากหลายทรง หลายสี หลายไซส์ ให้บริการ',
             highlight: 'งานคมชัด • สีสด • สั่งทำได้ทั้งปลีกและส่ง',
-            lineId: '@tum-screen',
+            lineId: '@445biaif',
             linkUrl: 'https://lin.ee/Wv2BSI6',
-            ctaText: 'กดที่นี่เพื่อแอดไลน์ @tum-screen',
+            ctaText: 'กดที่นี่เพื่อแอดไลน์ @445biaif',
             media: [
                 { id: 'pm-1', type: 'image', src: 'IMG_5542.jpeg', label: 'งานสกรีนหน้า', fullWidth: false },
                 { id: 'pm-2', type: 'image', src: 'IMG_5543.jpeg', label: 'งานสกรีนหลัง', fullWidth: false },
@@ -5388,9 +5388,12 @@
                 }).then(() => {
                     if (typeof showToast === 'function') showToast('✅ ส่งบิลและรูปภาพครบทุกรายการเข้า LINE ร้านแล้ว!');
                 }).catch(() => {});
-            } catch {}
-
-            const lineIdRaw = (typeof promoConfig !== 'undefined' && promoConfig?.lineId) ? promoConfig.lineId : '@tum-screen';
+            } catch (err) {
+                console.warn('GAS webhook error:', err);
+            }
+            const lineIdRaw = (typeof promoConfig !== 'undefined' && promoConfig?.lineId && promoConfig.lineId !== '@tum-screen')
+                ? promoConfig.lineId
+                : '@445biaif';
             const lineId = String(lineIdRaw).trim().startsWith('@') ? String(lineIdRaw).trim() : `@${String(lineIdRaw).trim()}`;
             const oaMsgUrl = `https://line.me/R/oaMessage/${encodeURIComponent(lineId)}/?${encodeURIComponent(billText)}`;
             if (directLink) directLink.href = oaMsgUrl;
