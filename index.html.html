@@ -1742,9 +1742,43 @@
                 <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs sm:text-sm font-bold text-amber-900">
                     🚚 ได้รับสินค้าภายใน 2-3 วันทำการ
                 </div>
+                <a id="cos-line-open-link" href="https://lin.ee/Wv2BSI6" target="_blank" rel="noopener noreferrer" class="w-full py-3 rounded-2xl bg-[#06C755] hover:bg-[#05b34c] text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    <span>เปิด LINE ส่งบิลเก็บไว้ในแชทลูกค้า</span>
+                </a>
                 <button type="button" onclick="closeCustomOrderSuccessModal()" class="w-full py-3 rounded-2xl bg-brand-black hover:bg-zinc-800 text-white font-bold text-sm shadow transition">
                     ปิดหน้านี้
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 17. Pre-Custom-Design LINE Add Notice Modal -->
+    <div id="pre-custom-line-modal" class="hidden fixed inset-0 z-[130] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('pre-custom-line-modal')">
+        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl border-2 border-[#06C755] text-center">
+            <div class="bg-[#06C755] text-white px-5 py-5 flex flex-col items-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center shadow-inner">
+                    <i data-lucide="message-circle" class="w-8 h-8"></i>
+                </div>
+                <h3 class="font-extrabold text-lg">แจ้งเตือนก่อนสั่งออกแบบเอง</h3>
+            </div>
+            <div class="p-5 space-y-4 text-xs sm:text-sm">
+                <p class="text-zinc-700 leading-relaxed font-medium">
+                    ก่อนสั่งซื้อรบกวนลูกค้า<strong class="text-[#06C755]">แอดไลน์ร้านก่อน</strong> เพื่อจัดส่งสรุปรายการสั่งซื้อทางร้าน และทักติดต่อสอบถามรายละเอียดเพิ่มเติม
+                </p>
+                <div class="space-y-2">
+                    <a id="pre-custom-line-link" href="https://line.me/R/ti/p/%40445biaif" target="_blank" rel="noopener noreferrer" class="w-full py-3 rounded-2xl bg-[#06C755] hover:bg-[#05b34c] text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span id="pre-custom-line-btn-text">แอดไลน์ร้าน (@445biaif)</span>
+                    </a>
+                    <button type="button" onclick="proceedFromPreCustomNotice()" class="w-full py-3 rounded-2xl bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                        <i data-lucide="palette" class="w-4 h-4"></i>
+                        <span>แอดไลน์แล้ว — ไปหน้าออกแบบเลย</span>
+                    </button>
+                    <button type="button" onclick="closeModal('pre-custom-line-modal')" class="w-full py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-600 font-bold text-xs transition">
+                        ปิดหน้าต่าง
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -4312,7 +4346,7 @@
                                 </div>` : ''}
                             ${slide.desc ? `<p class="text-xs sm:text-sm text-zinc-200 leading-relaxed whitespace-pre-line">${slide.desc}</p>` : ''}
                             ${slide.ctaText ? (isStudioAction
-                                ? `<button type="button" onclick="event.stopPropagation(); closePromoAd(); openCustomDesignStudio();" class="w-full py-2.5 rounded-2xl text-white font-bold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2" style="background:${accent};">${slide.ctaText}</button>`
+                                ? `<button type="button" onclick="event.stopPropagation(); closePromoAd(); openPreCustomLineNotice();" class="w-full py-2.5 rounded-2xl text-white font-bold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2" style="background:${accent};">${slide.ctaText}</button>`
                                 : (hasUrl
                                     ? `<a href="${ctaUrl}" target="_blank" rel="noopener noreferrer" onclick="closePromoAd()" class="w-full py-2.5 rounded-2xl text-white font-bold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2" style="background:${accent};">${slide.ctaText}</a>`
                                     : `<button type="button" onclick="closePromoAd()" class="w-full py-2.5 rounded-2xl text-white font-bold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2" style="background:${accent};">${slide.ctaText}</button>`)) : ''}
@@ -4548,8 +4582,51 @@
                     </div>
                     <input type="text" value="${(s.title || '').replace(/"/g, '&quot;')}" oninput="promoConfig.extraSlides[${idx}].title=this.value" placeholder="หัวข้อสไลด์" class="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 bg-white font-bold">
                     <textarea rows="2" oninput="promoConfig.extraSlides[${idx}].desc=this.value" placeholder="คำบรรยาย" class="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 bg-white">${s.desc || ''}</textarea>
+                    <div class="space-y-1.5">
+                        <div class="flex gap-1.5">
+                            <input type="text" value="${String(s.image || '').startsWith('data:') ? '(อัปโหลดรูปภาพแล้ว)' : (s.image || '').replace(/"/g, '&quot;')}" oninput="promoConfig.extraSlides[${idx}].image=this.value" placeholder="ลิงก์รูปภาพสไลด์ หรือกดอัปโหลด" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-zinc-300 bg-white font-mono text-[11px]">
+                            <label class="px-2.5 py-1.5 rounded-lg bg-brand-black hover:bg-zinc-800 text-white font-bold cursor-pointer shrink-0 flex items-center gap-1">
+                                อัปโหลดรูป
+                                <input type="file" accept="image/*" class="hidden" onchange="uploadPromoSlideImage(${idx}, event)">
+                            </label>
+                            ${s.image ? `<button type="button" onclick="promoConfig.extraSlides[${idx}].image=''; renderPromoSlidesEditor();" class="px-2 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[11px] shrink-0">ลบรูป</button>` : ''}
+                        </div>
+                        ${s.image ? `<div class="w-full h-28 rounded-xl overflow-hidden border border-zinc-200 bg-white flex items-center justify-center"><img src="${s.image}" class="w-full h-full object-contain" alt="Slide preview"></div>` : ''}
+                    </div>
                     <input type="text" value="${(s.ctaText || '').replace(/"/g, '&quot;')}" oninput="promoConfig.extraSlides[${idx}].ctaText=this.value" placeholder="ข้อความบนปุ่ม" class="w-full px-2.5 py-1.5 rounded-lg border border-zinc-300 bg-white font-bold">
                 </div>`).join('');
+        };
+
+        window.uploadPromoSlideImage = async (idx, ev) => {
+            const f = ev.target.files?.[0];
+            if (!f || !promoConfig.extraSlides || !promoConfig.extraSlides[idx]) return;
+            try {
+                const compressed = await compressImageFile(f, 540, 0.72);
+                promoConfig.extraSlides[idx].image = compressed;
+                renderPromoSlidesEditor();
+                showToast(`อัปโหลดรูปภาพสไลด์ที่ ${idx + 2} เรียบร้อยแล้ว`);
+            } catch (err) {
+                console.error(err);
+                showToast('อัปโหลดรูปภาพสไลด์ไม่สำเร็จ');
+            } finally {
+                ev.target.value = '';
+            }
+        };
+
+        window.openPreCustomLineNotice = () => {
+            const targetLineId = '@445biaif';
+            const targetUrl = buildSafeLineUrl(targetLineId, '');
+            const linkEl = document.getElementById('pre-custom-line-link');
+            const btnTextEl = document.getElementById('pre-custom-line-btn-text');
+            if (linkEl) linkEl.href = targetUrl;
+            if (btnTextEl) btnTextEl.textContent = `แอดไลน์ร้าน (${targetLineId})`;
+            document.getElementById('pre-custom-line-modal')?.classList.remove('hidden');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        };
+
+        window.proceedFromPreCustomNotice = () => {
+            closeModal('pre-custom-line-modal');
+            openCustomDesignStudio();
         };
 
         window.addCustomPromoSlide = () => {
@@ -4899,15 +4976,37 @@
         window.cutoutCustomStudioBg = async () => {
             const it = getActiveCdsItem();
             const st = cdsSide === 'back' ? it.back : it.front;
-            if (!st.originalFile) return;
+            if (!st.imgData && !st.originalFile) {
+                if (typeof showToast === 'function') showToast('กรุณาอัปโหลดรูปภาพก่อนกดไดคัทครับ');
+                return;
+            }
+            const btn = document.getElementById('cds-cutout-btn');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'กำลังไดคัท...';
+            }
             try {
-                if (typeof removeImageBackground === 'function') {
-                    st.imgData = await removeImageBackground(st.originalFile, 720, 38);
-                    updateCustomStudioImageUI();
-                    if (typeof showToast === 'function') showToast('ไดคัทพื้นหลังเรียบร้อยแล้ว!');
+                let source = st.originalFile;
+                if (!source && st.imgData) {
+                    const res = await fetch(st.imgData);
+                    source = await res.blob();
                 }
-            } catch {
+                if (typeof removeImageBackground === 'function' && source) {
+                    st.imgData = await removeImageBackground(source, 720, 42);
+                    updateCustomStudioImageUI();
+                    if (typeof showToast === 'function') showToast('✅ ไดคัทพื้นหลังเรียบร้อยแล้ว!');
+                } else {
+                    if (typeof showToast === 'function') showToast('ไม่พบฟังก์ชันไดคัทพื้นหลัง');
+                }
+            } catch (err) {
+                console.error('Cutout error:', err);
                 if (typeof showToast === 'function') showToast('ไม่สามารถไดคัทพื้นหลังได้ กรุณาลองรูปอื่น');
+            } finally {
+                if (btn) {
+                    btn.disabled = !st.imgData;
+                    btn.innerHTML = '<i data-lucide="scissors" class="w-3.5 h-3.5 text-brand-orange"></i> ไดคัทพื้นหลัง';
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                }
             }
         };
 
@@ -5265,6 +5364,8 @@
             if (outBox) outBox.classList.remove('hidden');
 
             const GAS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbz-KqDSoF1l934tpyLzNqhJfmAdtLPoRmVqZzUrfB_EFYtSZ2ukMyYyTZhvcHpB8zk4IA/exec';
+            const urlParams = new URLSearchParams(window.location.search);
+            const customerLineUserId = (urlParams.get('uid') || window.__lineUserId || '').trim();
             const originalImages = [];
             cdsItems.forEach((it, idx) => {
                 if (it.front?.imgData) originalImages.push({ label: `item${idx + 1}_front`, dataUrl: it.front.imgData });
@@ -5278,6 +5379,7 @@
                     body: JSON.stringify({
                         orderNo,
                         billText,
+                        customerLineUserId,
                         mockupDataUrl: customOrderMockupUrl || '',
                         originalImgData: originalImages[0]?.dataUrl || '',
                         originalImages,
@@ -5290,7 +5392,10 @@
 
             const lineIdRaw = (typeof promoConfig !== 'undefined' && promoConfig?.lineId) ? promoConfig.lineId : '@tum-screen';
             const lineId = String(lineIdRaw).trim().startsWith('@') ? String(lineIdRaw).trim() : `@${String(lineIdRaw).trim()}`;
-            if (directLink) directLink.href = `https://line.me/R/oaMessage/${encodeURIComponent(lineId)}/?${encodeURIComponent(billText)}`;
+            const oaMsgUrl = `https://line.me/R/oaMessage/${encodeURIComponent(lineId)}/?${encodeURIComponent(billText)}`;
+            if (directLink) directLink.href = oaMsgUrl;
+            const successLineLink = document.getElementById('cos-line-open-link');
+            if (successLineLink) successLineLink.href = oaMsgUrl;
 
             try {
                 const ta = document.createElement('textarea');
